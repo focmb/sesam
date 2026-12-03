@@ -9,7 +9,7 @@ from PySide6.QtCore import QSize, Qt, QTimer, Signal, Slot
 from PySide6.QtGui import QAction, QActionGroup, QBrush, QColor, QGuiApplication, QIcon, QKeySequence, QPainter
 from PySide6.QtWidgets import (
     QListWidget, QListWidgetItem, QSplitter, QStackedWidget, QTabWidget, QAbstractItemView, QApplication, QFrame, QHBoxLayout, QHeaderView, QInputDialog, QLabel, QLineEdit, QMainWindow, QMenu,
-    QMessageBox, QToolButton,
+    QMessageBox, QPushButton, QSizePolicy, QToolButton,
     QTreeWidget, QTreeWidgetItem, QTreeWidgetItemIterator, QVBoxLayout, QWidget,
 )
 
@@ -17,7 +17,7 @@ from .. import __version__
 from .. import i18n
 from ..i18n import tr
 from .. import groups as grp
-from . import safe, style, theme, type_badges
+from . import row_accent, safe, style, theme, type_badges
 from ..clipboard_history import History as ClipboardHistory
 from .. import schemes
 from .. import colors, crashlog, quick, docker, duplicates, cisco, launcher, localshell, osinfo, passwords, proxmox, runtime, sftp, snippets, remote, storage, tunnels, wireguard
@@ -173,7 +173,7 @@ class MainWindow(QMainWindow):
         self.tree = ConnectionTree()
         self.tree.setHeaderLabels([tr("Name"), tr("Ziel"), tr("Terminal"), tr("Tags"), tr("Betriebssystem"), tr("Typ")])
         self.tree.setAlternatingRowColors(False)
-        self.tree.setIndentation(22)
+        self.tree.setIndentation(20)
         self.tree.setUniformRowHeights(True)
         self.tree.setExpandsOnDoubleClick(False)  # Doppelklick verbindet; Gruppen klappen wir selbst auf
         self.tree.setIconSize(QSize(18, 18))
@@ -183,6 +183,7 @@ class MainWindow(QMainWindow):
         header.setMinimumSectionSize(60)
         header.moveSection(4, 2)  # Betriebssystem steht optisch hinter dem Ziel (logische Spalte bleibt 4)
         header.moveSection(5, 1)  # der Typ (SSH, VNC, RDP) steht optisch direkt hinter dem Namen (logische Spalte bleibt 5)
+        self.tree.setItemDelegate(row_accent.RowAccentDelegate(self.tree))  # Auswahlbalken und Gruppenstreifen
         self.tree.setItemDelegateForColumn(5, type_badges.TypeBadgeDelegate(self.tree))
         self._apply_column_widths()
         self._apply_column_visibility()
@@ -323,6 +324,7 @@ class MainWindow(QMainWindow):
     # --- Werkzeugzeile über der Liste ---
     THEME_TIPS = {"light": "Hell", "dark": "Dunkel", "system": "Wie das System"}
     THEME_ICONS = {"light": "sun", "dark": "moon", "system": "monitor"}
+    TOOLBAR_SEPARATE_AFTER = ("a_local", "a_del")  # Öffnen | Bearbeiten | Favorit
     TOOLBAR_ACTIONS = ("a_connect", "a_files", "a_local", "a_new", "a_edit", "a_dup", "a_del", "a_fav")  # nur Symbole; Tooltip mit Tastenkürzel
     MORE_GROUPS = (  # Menü „Weitere Aktionen“
         ("a_quick", "a_new_group"),
@@ -355,6 +357,14 @@ class MainWindow(QMainWindow):
             button = make_button(getattr(self, attr), attr == "a_connect")
             lay.addWidget(button)
             self.tool_buttons[attr] = button
+            if attr in self.TOOLBAR_SEPARATE_AFTER:  # dünne Trennlinie zwischen den Gruppen der Symbolzeile
+                separator = QFrame()
+                separator.setObjectName("toolSeparator")
+                separator.setFixedWidth(1)
+                separator.setFixedHeight(18)
+                lay.addSpacing(4)
+                lay.addWidget(separator)
+                lay.addSpacing(4)
         lay.addStretch(1)
 
         # Menü „Weitere Aktionen“ (⋯)
@@ -577,9 +587,46 @@ class MainWindow(QMainWindow):
     def _build_start_page(self) -> QWidget:
         page = QWidget()
         page.setObjectName("startPage")
-        lay = QVBoxLayout(page)
-        lay.setContentsMargins(24, 24, 24, 24)
-        lay.setSpacing(10)
+        outer = QVBoxLayout(page)
+        outer.setContentsMargins(24, 24, 24, 24)
+        row = QHBoxLayout()
+        row.addStretch(1)
+        card = QWidget()
+        card.setObjectName("startCard")
+        card.setMaximumWidth(560)
+        card.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Preferred)
+        lay = QVBoxLayout(card)
+        lay.setContentsMargins(0, 0, 0, 0)
+        lay.setSpacing(12)
+        hero = QHBoxLayout()
+        hero.setSpacing(14)
+        logo = QLabel()
+        logo.setPixmap(style.app_icon().pixmap(56, 56))
+        logo.setFixedSize(56, 56)
+        names = QVBoxLayout()
+        names.setSpacing(2)
+        brand = QLabel("Sesam")
+        brand.setObjectName("startBrand")
+        brand_font = brand.font()
+        brand_font.setPointSizeF(brand_font.pointSizeF() * 1.8)
+        brand_font.setBold(True)
+        brand.setFont(brand_font)
+        tagline = QLabel(tr("SSH-Verbindungen verwalten und in frei konfigurierbaren Terminals öffnen"))
+        tagline.setObjectName("startHint")
+        tagline.setWordWrap(True)
+        names.addWidget(brand)
+        names.addWidget(tagline)
+        hero.addWidget(logo)
+        hero.addLayout(names, 1)
+        buttons = QHBoxLayout()
+        buttons.setSpacing(8)
+        for label, slot, primary in ((tr("Neue Verbindung"), self.new_connection, True), (tr("Lokales Terminal"), self.open_local_terminal, False)):
+            button = QPushButton(label)
+            button.setProperty("primary", primary)
+            button.setCursor(Qt.CursorShape.PointingHandCursor)
+            button.clicked.connect(lambda _=False, f=slot: f())
+            buttons.addWidget(button)
+        buttons.addStretch(1)
         self.start_title = QLabel(tr("Zuletzt verwendet"))
         self.start_title.setObjectName("startTitle")
         self.start_hint = QLabel(tr("Noch keine Verbindung verwendet. Doppelklick in der Liste links öffnet eine Sitzung."))
@@ -589,11 +636,21 @@ class MainWindow(QMainWindow):
         self.start_list.setObjectName("startList")
         self.start_list.setFrameShape(QFrame.Shape.NoFrame)
         self.start_list.setIconSize(QSize(18, 18))
+        self.start_list.setSpacing(0)
+        self.start_list.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        self.start_list.setCursor(Qt.CursorShape.PointingHandCursor)
         self.start_list.itemActivated.connect(self._start_item_activated)
+        lay.addLayout(hero)
+        lay.addLayout(buttons)
+        lay.addSpacing(8)
         lay.addWidget(self.start_title)
         lay.addWidget(self.start_hint)  # ohne Verbindungen direkt unter dem Titel (die Liste ist dann ausgeblendet)
         lay.addWidget(self.start_list, 1)
-        lay.addStretch()
+        row.addWidget(card, 100)  # die Ränder links und rechts geben nach; die Karte wächst bis zur Höchstbreite
+        row.addStretch(1)
+        outer.addStretch(1)
+        outer.addLayout(row, 8)
+        outer.addStretch(1)
         return page
 
     def _fill_start_page(self):
@@ -1167,6 +1224,7 @@ class MainWindow(QMainWindow):
         for path in group_paths:  # sortiert: Eltern stehen vor Kindern
             item = QTreeWidgetItem([grp.name_of(path)])
             item.setData(0, GROUP_ROLE, path)
+            item.setData(0, row_accent.GROUP_COLOR_ROLE, colors.hex_of(self.cfg.group_colors.get(path, "")) or "")
             item.setIcon(0, tinted("folder", self.cfg.group_colors.get(path, ""), c["accent"]))
             font = item.font(0)
             font.setBold(True)

@@ -24,8 +24,8 @@ class TypeBadgeDelegate(QStyledItemDelegate):
         opt.text = ""  # Hintergrund und Auswahl zeichnet der Stil, die Abzeichen kommen darüber
         style = opt.widget.style() if opt.widget else QApplication.style()
         style.drawControl(QStyle.ControlElement.CE_ItemViewItem, opt, painter, opt.widget)
-        if not kinds:
-            return
+        if not kinds or list(kinds) == ["SSH"]:
+            return  # reines SSH ist der Normalfall und braucht kein Abzeichen; nur Abweichungen (VNC, RDP, …) fallen auf
         c = theme.colors()
         font = QFont(opt.font)
         font.setPointSizeF(max(7.0, font.pointSizeF() - 1))

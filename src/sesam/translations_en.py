@@ -4,6 +4,7 @@ EN: dict[str, str] = {
     # Konstanten
     "Lokales Terminal": "Local terminal",
     "Lokal": "Local",
+    "SSH-Verbindungen verwalten und in frei konfigurierbaren Terminals öffnen": "Manage SSH connections and open them in freely configurable terminals",
     "Terminal konnte nicht geöffnet werden": "Terminal could not be opened",
     "Hell": "Light",
     "Dunkel": "Dark",

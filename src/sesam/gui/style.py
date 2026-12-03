@@ -71,6 +71,7 @@ def stylesheet(t: dict[str, str], base: Path | None = None) -> str:
     QToolButton#tool:focus { border-color: @accent@; }
     QToolButton#tool:disabled { background: transparent; }
     QToolButton#tool::menu-indicator { image: none; width: 0; }
+    QFrame#toolSeparator { background: @border@; border: none; }
     QToolButton#tool[primary="true"] { background: @accent@; }
     QToolButton#tool[primary="true"]:hover { background: @accent_hover@; }
     QToolButton#tool[primary="true"]:disabled { background: @hover@; }
@@ -127,7 +128,7 @@ def stylesheet(t: dict[str, str], base: Path | None = None) -> str:
     QTreeView, QListView, QListWidget, QTableView {
         background: @surface@; color: @text@; border: 1px solid @border@; border-radius: 10px;
         outline: 0; padding: 4px; selection-background-color: @sel@; selection-color: @text@; }
-    QTreeView::item, QListView::item { padding: 6px 4px; border: none; }
+    QTreeView::item, QListView::item { padding: 4px 4px; border: none; }
     QTreeView::item:hover, QListView::item:hover { background: @row_hover@; }
     QTreeView::branch { background: transparent; }
     QTreeView::branch:hover { background: @row_hover@; }
@@ -138,25 +139,29 @@ def stylesheet(t: dict[str, str], base: Path | None = None) -> str:
     QTreeView::item:selected:active, QListView::item:selected:active { background: @sel@; color: @text@; }
     QHeaderView { background: transparent; }
     QHeaderView::section { background: transparent; color: @muted@; border: none; border-bottom: 1px solid @border@;
-        padding: 8px 10px; font-weight: 600; }
+        padding: 6px 10px; font-weight: 600; }
 
     /* Rahmen, Gruppen, Reiter */
     QGroupBox { border: 1px solid @border@; border-radius: 10px; margin-top: 14px; padding: 14px 10px 10px 10px; }
     QGroupBox::title { subcontrol-origin: margin; left: 12px; padding: 0 6px; color: @muted@; font-weight: 600; }
     QTabWidget::pane { border: 1px solid @border@; border-radius: 10px; background: @surface@; top: -1px; }
-    QTabBar::tab { background: transparent; color: @muted@; padding: 8px 14px; border: none; border-bottom: 2px solid transparent; }
-    QTabBar::tab:selected { color: @text@; border-bottom: 2px solid @accent@; }
+    QTabBar::tab { background: transparent; color: @muted@; padding: 8px 14px; border: none; border-bottom: 3px solid transparent; }
+    QTabBar::tab:selected { color: @text@; border-bottom: 3px solid @accent@; }
     QTabBar::tab:hover:!selected { color: @text@; }
     QTabWidget#mainTabs::pane { border: none; background: transparent; }
     QTabWidget#mainTabs QTabBar::tab { padding: 8px 16px; }
-    QSplitter#mainSplitter::handle { background: @border@; width: 1px; margin: 10px 0; }
+    QSplitter#mainSplitter::handle { background: @border@; width: 1px; margin: 0; }
 
     /* Startseite im Terminalbereich: zuletzt verwendete Verbindungen */
-    QLabel#startTitle { font-size: 120%; font-weight: 600; }
+    QLabel#startTitle { font-weight: 600; color: @muted@; }
     QLabel#startHint { color: @muted@; }
-    QListWidget#startList { background: transparent; }
-    QListWidget#startList::item { padding: 8px 10px; border-radius: 8px; }
-    QListWidget#startList::item:hover { background: @hover@; }
+    QPushButton[primary="true"] { background: @accent@; color: @accent_text@; border-color: @accent@; font-weight: 600; }
+    QPushButton[primary="true"]:hover { background: @accent_hover@; border-color: @accent_hover@; }
+    QListWidget#startList { background: transparent; border: none; padding: 0; }
+    QListWidget#startList::item { padding: 10px 12px; margin: 0 0 6px 0; border: 1px solid @border@; border-radius: 10px;
+        background: @surface@; }
+    QListWidget#startList::item:hover { background: @hover@; border-color: @muted@; }
+    QListWidget#startList::item:selected, QListWidget#startList::item:selected:active { background: @sel@; border-color: @accent@; color: @text@; }
 
     /* Werkzeugknöpfe (Dateibrowser) und Fortschrittsbalken */
     QToolButton { background: transparent; border: 1px solid transparent; border-radius: 8px; padding: 5px; }
@@ -174,7 +179,7 @@ def stylesheet(t: dict[str, str], base: Path | None = None) -> str:
     QProgressBar::chunk { background: @accent_soft@; border-radius: 7px; }
 
     /* Statuszeile */
-    QStatusBar { background: transparent; color: @muted@; }
+    QStatusBar { background: transparent; color: @muted@; border-top: 1px solid @border@; }
     QStatusBar::item { border: none; }
     QStatusBar QLabel { color: @muted@; }
 

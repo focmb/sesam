@@ -109,6 +109,9 @@ def main_window(cfg, conns, tmp: Path, out: Path, label: str) -> None:
     for key, data in (("docker", boxes), ("pve", guests)):  # Beispieldaten statt einer SSH-Abfrage
         w._containers[conns[key].id] = data
         w._docker_expanded.add(conns[key].id)
+    now = time.time()
+    for n, (key, ago) in enumerate((("web1", 600), ("db", 7200), ("nas", 86400), ("pve", 3 * 86400))):  # Startseite: zuletzt verwendet
+        w.cfg.recent[conns[key].id] = now - ago
     w.refresh()
     item = w._find_item(conns["web1"].id)
     if item is not None:
