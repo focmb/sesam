@@ -183,7 +183,7 @@ class MainWindow(QMainWindow):
         header.setMinimumSectionSize(60)
         header.moveSection(4, 2)  # Betriebssystem steht optisch hinter dem Ziel (logische Spalte bleibt 4)
         header.moveSection(5, 1)  # der Typ (SSH, VNC, RDP) steht optisch direkt hinter dem Namen (logische Spalte bleibt 5)
-        self.tree.setItemDelegate(row_accent.RowAccentDelegate(self.tree))  # Auswahlbalken und Gruppenstreifen
+        self.tree.setItemDelegate(row_accent.RowAccentDelegate(self.tree))  # Auswahlbalken
         self.tree.setItemDelegateForColumn(5, type_badges.TypeBadgeDelegate(self.tree))
         self._apply_column_widths()
         self._apply_column_visibility()
@@ -1224,7 +1224,6 @@ class MainWindow(QMainWindow):
         for path in group_paths:  # sortiert: Eltern stehen vor Kindern
             item = QTreeWidgetItem([grp.name_of(path)])
             item.setData(0, GROUP_ROLE, path)
-            item.setData(0, row_accent.GROUP_COLOR_ROLE, colors.hex_of(self.cfg.group_colors.get(path, "")) or "")
             item.setIcon(0, tinted("folder", self.cfg.group_colors.get(path, ""), c["accent"]))
             font = item.font(0)
             font.setBold(True)
