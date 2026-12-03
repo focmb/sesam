@@ -362,9 +362,7 @@ class MainWindow(QMainWindow):
                 separator.setObjectName("toolSeparator")
                 separator.setFixedWidth(1)
                 separator.setFixedHeight(18)
-                lay.addSpacing(4)
                 lay.addWidget(separator)
-                lay.addSpacing(4)
         lay.addStretch(1)
 
         # Menü „Weitere Aktionen“ (⋯)
@@ -587,6 +585,8 @@ class MainWindow(QMainWindow):
     def _build_start_page(self) -> QWidget:
         page = QWidget()
         page.setObjectName("startPage")
+        # Die Startseite darf das Fenster nie breiter oder höher erzwingen, als es ohne sie wäre (kleine Bildschirme, große Schrift).
+        page.setSizePolicy(QSizePolicy.Policy.Ignored, QSizePolicy.Policy.Ignored)
         outer = QVBoxLayout(page)
         outer.setContentsMargins(24, 24, 24, 24)
         row = QHBoxLayout()

@@ -75,6 +75,14 @@ class WindowTests(GuiTestCase):
         self.assertLessEqual(w.width(), avail.width())
         self.assertLessEqual(w.height(), avail.height())
 
+    def test_start_page_does_not_widen_the_window(self):
+        """Die Startseite (Logo, Knöpfe, Karten) darf die Mindestbreite des Fensters nicht erhöhen: auf kleinen Bildschirmen mit großer Schrift muss es noch passen."""
+        from PySide6.QtWidgets import QSizePolicy
+
+        w = self.open()
+        self.assertEqual(w.start_page.sizePolicy().horizontalPolicy(), QSizePolicy.Policy.Ignored)
+        self.assertLessEqual(w.minimumSizeHint().width(), w.splitter.widget(0).minimumSizeHint().width() + w.tabs.minimumSizeHint().width() + 40)
+
     def test_maximized_state_is_remembered_with_normal_size(self):
         w = self.open(window_size=[780, 560], window_maximized=True)
         self.app.processEvents()
