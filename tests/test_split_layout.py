@@ -73,6 +73,17 @@ class LayoutTests(GuiTestCase):
         opened.assert_called_once()
         self.assertEqual(opened.call_args.args[0].id, conn.id)
 
+    def test_start_page_badge_shows_the_short_operating_system(self):
+        from sesam.gui import os_badge
+
+        known = Connection("a", "h", os_info="Debian GNU/Linux 12 (bookworm)")
+        unknown = Connection("b", "h2")
+        now = time.time()
+        w = self.open([known, unknown], {known.id: now, unknown.id: now - 10})
+        self.assertEqual(w.start_list.item(0).data(os_badge.OS_ROLE), "Debian 12")
+        self.assertIn("Debian GNU/Linux 12 (bookworm)", w.start_list.item(0).toolTip())
+        self.assertEqual(w.start_list.item(1).data(os_badge.OS_ROLE), "")
+
     def test_touch_updates_the_start_page(self):
         a, b = Connection("a", "h"), Connection("b", "h2")
         w = self.open([a, b], {a.id: time.time() - 500})

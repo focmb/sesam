@@ -49,6 +49,14 @@ def parse(output: str) -> str:
     return ""
 
 
+def short(os_info: str) -> str:
+    """Kurzform für Abzeichen: „Debian GNU/Linux 12 (bookworm)“ → „Debian 12“, „Ubuntu 24.04.1 LTS“ → „Ubuntu 24.04“."""
+    text = re.sub(r"\s*\([A-Za-z ]+\)", "", os_info or "")  # Codename in Klammern; „(7)“ und „(C3560CX)“ bleiben
+    text = text.replace(" GNU/Linux", "").replace(" LTS", "")
+    text = re.sub(r"(?<![\d.])(\d+\.\d+)\.\d+(?![\d.-])", r"\1", text)  # genau drei Teile: 24.04.1 → 24.04 (Windows- und Kernelversionen bleiben)
+    return " ".join(re.sub(r"\s+v(?=\d)", " ", text).split())
+
+
 def _exec(client, command: str) -> tuple[int, str]:
     _stdin, out, _err = client.exec_command(command, timeout=EXEC_TIMEOUT)
     text = out.read().decode("utf-8", "replace")

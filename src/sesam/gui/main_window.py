@@ -17,7 +17,7 @@ from .. import __version__
 from .. import i18n
 from ..i18n import tr
 from .. import groups as grp
-from . import row_accent, safe, style, theme, type_badges
+from . import os_badge, row_accent, safe, style, theme, type_badges
 from ..clipboard_history import History as ClipboardHistory
 from .. import schemes
 from .. import colors, crashlog, quick, docker, duplicates, cisco, launcher, localshell, osinfo, passwords, proxmox, runtime, sftp, snippets, remote, storage, tunnels, wireguard
@@ -636,6 +636,7 @@ class MainWindow(QMainWindow):
         self.start_list.setObjectName("startList")
         self.start_list.setFrameShape(QFrame.Shape.NoFrame)
         self.start_list.setIconSize(QSize(18, 18))
+        self.start_list.setItemDelegate(os_badge.OsBadgeDelegate(self.start_list))
         self.start_list.setSpacing(0)
         self.start_list.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
         self.start_list.setCursor(Qt.CursorShape.PointingHandCursor)
@@ -669,7 +670,8 @@ class MainWindow(QMainWindow):
             icon = style.icon("monitor" if direct else "server", colors.hex_of(conn.color) or theme.colors()["muted"])
             item = QListWidgetItem(icon, f"{conn.name or conn.host}\n{self._target(conn)}  ·  {quick.ago(now - when)}")
             item.setData(Qt.ItemDataRole.UserRole, conn.id)
-            item.setToolTip(self._kind_tip(conn))
+            item.setData(os_badge.OS_ROLE, osinfo.short(conn.os_info))
+            item.setToolTip(self._kind_tip(conn) + (f"\n{conn.os_info}" if conn.os_info else ""))
             self.start_list.addItem(item)
             shown += 1
             if shown >= self.START_RECENT:

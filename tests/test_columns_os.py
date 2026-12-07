@@ -89,6 +89,22 @@ class ParseTests(unittest.TestCase):
         self.assertIn("/etc/os-release", osinfo.COMMAND)
 
 
+class ShortTests(unittest.TestCase):
+    def test_short_form_for_the_start_page_badge(self):
+        cases = {
+            "Debian GNU/Linux 12 (bookworm)": "Debian 12",
+            "Ubuntu 24.04.1 LTS": "Ubuntu 24.04",
+            "Alpine Linux v3.20": "Alpine Linux 3.20",
+            "macOS 14.5": "macOS 14.5",
+            "Windows 10.0.19045.4291": "Windows 10.0.19045.4291",
+            "Cisco IOS 15.2(7)E14 (C3560CX)": "Cisco IOS 15.2(7)E14 (C3560CX)",
+            "Linux 6.1.0-18-amd64": "Linux 6.1.0-18-amd64",
+            "": "",
+        }
+        for full, short in cases.items():
+            self.assertEqual(osinfo.short(full), short, full)
+
+
 class DetectTests(unittest.TestCase):
     def _detect(self, answers, **kwargs):
         client = FakeClient(answers)
