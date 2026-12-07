@@ -1,13 +1,16 @@
 from __future__ import annotations
 
+import html
+from dataclasses import replace
+
 from PySide6.QtCore import Qt
 from PySide6.QtGui import QColor, QIcon, QPainter, QPixmap
 from PySide6.QtWidgets import (
-    QCheckBox, QComboBox, QCompleter, QDialog, QLabel, QDialogButtonBox, QFileDialog, QFormLayout, QHBoxLayout,
+    QCheckBox, QComboBox, QCompleter, QDialog, QFrame, QLabel, QDialogButtonBox, QFileDialog, QFormLayout, QHBoxLayout,
     QLineEdit, QMessageBox, QPlainTextEdit, QPushButton, QSpinBox, QTabWidget, QVBoxLayout, QWidget,
 )
 
-from .. import colors
+from .. import colors, conntest
 from .. import groups as grp
 from .. import tags as tag_util
 from ..models import REMOTE_DEFAULT_PORTS, Config, Connection
@@ -16,6 +19,8 @@ from .identities_dialog import IdentityEditDialog, save_identity
 from .keys_dialog import fill_key_combo
 from ..i18n import tr
 from .filedialog import pick_file, ssh_dir
+from .jobs import Job
+from . import theme
 
 
 def swatch(color: str, size: int = 14) -> QIcon:
@@ -329,7 +334,90 @@ class ConnectionDialog(QDialog):
         layout.setContentsMargins(20, 18, 20, 18)
         layout.setSpacing(12)
         layout.addWidget(self.tabs)
+        layout.addLayout(self._build_test_area())
+        layout.addWidget(self.test_box)
         layout.addWidget(buttons)
+
+    # --- Verbindungstest ---
+    def _build_test_area(self) -> QHBoxLayout:
+        self.test_button = QPushButton(tr("Verbindung testen"))
+        self.test_button.setToolTip(tr("Meldet sich mit den eingetragenen Daten an und prüft Zugang und sudo, ohne ein Terminal zu öffnen. "
+                                       "Die Eingaben müssen dafür nicht gespeichert sein."))
+        self.test_button.clicked.connect(self._run_test)
+        self.test_box = QFrame()
+        self.test_box.setObjectName("testBox")
+        QVBoxLayout(self.test_box).setContentsMargins(14, 10, 14, 10)
+        self.test_box.layout().setSpacing(4)
+        self.test_box.hide()
+        self._test_job: Job | None = None
+        self.test_steps: list[conntest.Step] = []  # Ergebnis des letzten Tests
+        row = QHBoxLayout()
+        row.addWidget(self.test_button)
+        row.addStretch(1)
+        return row
+
+    def _test_snapshot(self) -> tuple[Connection, str | None]:
+        """Die Verbindung so, wie sie gerade im Dialog steht (ungespeichert), und das Passwort dafür: eingetragen, abgeschaltet
+        (``""``, wenn „Gespeichertes Passwort löschen“ gewählt ist) oder ``None`` für das gespeicherte."""
+        key_id = self.key_combo.currentData() or ""
+        conn = replace(
+            self.conn, host=self.host.text().strip(), identity_id=self.identity_combo.currentData() or "",
+            user=self.user.text().strip(), port=self.port.value(), key_id=key_id,
+            identity_file="" if key_id else self.identity.text().strip(), jump_host=self.jump.text().strip(),
+            sudo_mode=self.sudo_mode.currentData() or "", sudo_user=self.sudo_user.text().strip(),
+            sudo_use_password=self.sudo_pw.isChecked(),
+        )
+        if not conn.sudo_mode:
+            conn.sudo_user = ""
+        typed = self.password.text()
+        return conn, typed if typed else ("" if self.clear_password.isChecked() else None)
+
+    def _run_test(self):
+        if self._test_job is not None and self._test_job.isRunning():
+            return
+        conn, password = self._test_snapshot()
+        if not conn.host:
+            self.tabs.setCurrentIndex(0)
+            self.host.setFocus()
+            self._show_steps([conntest.Step("login", conntest.FAIL, tr("Bitte zuerst einen Host eintragen."))])
+            return
+        self.test_button.setEnabled(False)
+        self.test_button.setText(tr("Teste …"))
+        job = Job(lambda _job: conntest.run(self.cfg, conn, password=password), self)
+        job.result.connect(self._show_steps)
+        job.failed.connect(lambda exc: self._show_steps([conntest.Step("login", conntest.FAIL, tr("Test fehlgeschlagen: {exc}", exc=exc))]))
+        job.finished.connect(self._test_finished)
+        self._test_job = job
+        job.start()
+
+    def _test_finished(self):
+        self.test_button.setEnabled(True)
+        self.test_button.setText(tr("Verbindung testen"))
+
+    def _show_steps(self, steps):
+        """Zeigt je Schritt eine Zeile: Häkchen (ok), Ausrufezeichen (Hinweis) oder Kreuz (Fehler)."""
+        self.test_steps = list(steps)
+        c = theme.colors()
+        self.test_box.setStyleSheet(
+            f"QFrame#testBox {{ border: 1px solid {c['border']}; border-radius: 10px; background: {c['surface']}; }}"
+            "QFrame#testBox QLabel { border: none; background: transparent; }")
+        layout = self.test_box.layout()
+        while layout.count():
+            item = layout.takeAt(0)
+            if item.widget() is not None:
+                item.widget().deleteLater()
+        names = {"login": tr("Login"), "auth": tr("Zugang"), "sudo": "sudo"}
+        marks = {conntest.OK: ("✓", c["ok"]), conntest.WARN: ("!", c["warn"]), conntest.FAIL: ("✕", c["danger"])}
+        for step in self.test_steps:
+            mark, color = marks[step.state]
+            label = QLabel(f"<span style='color:{color}'><b>{mark}</b></span>&nbsp;&nbsp;<b>{html.escape(names[step.key])}</b>&nbsp;&nbsp;"
+                           f"<span style='color:{c['muted']}'>{html.escape(step.text)}</span>")
+            label.setTextFormat(Qt.TextFormat.RichText)
+            label.setWordWrap(True)
+            label.setTextInteractionFlags(Qt.TextInteractionFlag.TextSelectableByMouse)
+            layout.addWidget(label)
+        self.test_box.show()
+        self.resize(self.width(), max(self.height(), self.sizeHint().height()))
 
     def _fill_identities(self, select: str = ""):
         self.identity_combo.blockSignals(True)

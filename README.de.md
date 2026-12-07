@@ -26,10 +26,10 @@ Verbindungen werden in einem **frei konfigurierbaren Terminal** geöffnet.
 ## Funktionen
 
 ### Verbindungsverwaltung
-SSH-Verbindungen in verschachtelten Gruppen mit Drag & Drop, Farben, Tags, Suche und Mehrfachauswahl; Import aus `~/.ssh/config`.
+SSH-Verbindungen in verschachtelten Gruppen mit Drag & Drop, Farben, Tags, Suche und Mehrfachauswahl; Import aus `~/.ssh/config`. **Verbindung testen** prüft im Bearbeiten-Dialog Login, Zugang und sudo, ohne ein Terminal zu öffnen.
 
 ### Favoriten und Schnellstarter
-Häufige Verbindungen als Favoriten oben im Baum (werden mit synchronisiert); Strg+K öffnet eine unscharfe Suche über alle Verbindungen mit den zuletzt verwendeten.
+Häufige Verbindungen als Favoriten oben im Baum (werden mit synchronisiert); Strg+K öffnet eine unscharfe Suche über alle Verbindungen mit den zuletzt verwendeten. Die Startseite zeigt Favoriten und zuletzt Verwendete als Kacheln mit Farbstreifen, Betriebssystem-Abzeichen und Schnellknöpfen für Terminal und SFTP.
 
 ### Eigenes Terminal
 Jede Verbindung öffnet sich im Terminal deiner Wahl (Windows Terminal, PowerShell, cmd, PuTTY, GNOME Terminal, eigene Programme) über frei konfigurierbare Befehlsvorlagen, auch pro Verbindung verschieden.

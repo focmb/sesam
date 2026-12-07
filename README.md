@@ -26,10 +26,10 @@ Connections open in a **freely configurable terminal**.
 ## Features
 
 ### Connection management
-SSH connections in nested groups with drag & drop, colors, tags, search and multi-select; import from `~/.ssh/config`.
+SSH connections in nested groups with drag & drop, colors, tags, search and multi-select; import from `~/.ssh/config`. **Test connection** in the edit dialog checks login, access and sudo without opening a terminal.
 
 ### Favorites and quick launcher
-Frequent connections as favorites at the top of the tree (synced too); Ctrl+K opens a fuzzy search over all connections with the recently used ones.
+Frequent connections as favorites at the top of the tree (synced too); Ctrl+K opens a fuzzy search over all connections with the recently used ones. The start page shows favorites and recently used connections as tiles with a color stripe, an operating-system badge and quick buttons for terminal and SFTP.
 
 ### Your own terminal
 Every connection opens in the terminal of your choice (Windows Terminal, PowerShell, cmd, PuTTY, GNOME Terminal, custom programs) through freely configurable command templates, also different per connection.

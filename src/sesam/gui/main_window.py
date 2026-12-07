@@ -17,7 +17,7 @@ from .. import __version__
 from .. import i18n
 from ..i18n import tr
 from .. import groups as grp
-from . import os_badge, row_accent, safe, style, theme, type_badges
+from . import os_badge, row_accent, safe, start_tiles, style, theme, type_badges
 from ..clipboard_history import History as ClipboardHistory
 from .. import schemes
 from .. import colors, crashlog, quick, docker, duplicates, cisco, launcher, localshell, osinfo, passwords, proxmox, runtime, sftp, snippets, remote, storage, tunnels, wireguard
@@ -185,6 +185,7 @@ class MainWindow(QMainWindow):
         header.moveSection(5, 1)  # der Typ (SSH, VNC, RDP) steht optisch direkt hinter dem Namen (logische Spalte bleibt 5)
         self.tree.setItemDelegate(row_accent.RowAccentDelegate(self.tree))  # Auswahlbalken
         self.tree.setItemDelegateForColumn(5, type_badges.TypeBadgeDelegate(self.tree))
+        self.tree.setItemDelegateForColumn(4, os_badge.OsColumnDelegate(self.tree))  # Betriebssystem als Abzeichen (Kurzform)
         self._apply_column_widths()
         self._apply_column_visibility()
         header.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
@@ -563,6 +564,7 @@ class MainWindow(QMainWindow):
     # --- Verbindungsliste links, Startseite rechts ---
     LIST_WIDTH_DEFAULT = 440  # Liste mit Werkzeugzeile; die Spalten lassen sich über das Kopfzeilenmenü ausblenden
     START_RECENT = 10  # so viele zuletzt verwendete Verbindungen zeigt die Startseite
+    START_FAVORITES = 6  # und so viele Favoriten
 
     def _apply_list_width(self):
         width = self.cfg.list_width or self.LIST_WIDTH_DEFAULT
@@ -632,18 +634,15 @@ class MainWindow(QMainWindow):
         self.start_hint = QLabel(tr("Noch keine Verbindung verwendet. Doppelklick in der Liste links öffnet eine Sitzung."))
         self.start_hint.setObjectName("startHint")
         self.start_hint.setWordWrap(True)
-        self.start_list = QListWidget()
-        self.start_list.setObjectName("startList")
-        self.start_list.setFrameShape(QFrame.Shape.NoFrame)
-        self.start_list.setIconSize(QSize(18, 18))
-        self.start_list.setItemDelegate(os_badge.OsBadgeDelegate(self.start_list))
-        self.start_list.setSpacing(0)
-        self.start_list.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
-        self.start_list.setCursor(Qt.CursorShape.PointingHandCursor)
-        self.start_list.itemActivated.connect(self._start_item_activated)
+        self.start_favs_title = QLabel(tr("Favoriten"))
+        self.start_favs_title.setObjectName("startTitle")
+        self.start_favs_list = self._new_start_list(fit_height=True)
+        self.start_list = self._new_start_list()
         lay.addLayout(hero)
         lay.addLayout(buttons)
         lay.addSpacing(8)
+        lay.addWidget(self.start_favs_title)
+        lay.addWidget(self.start_favs_list)
         lay.addWidget(self.start_title)
         lay.addWidget(self.start_hint)  # ohne Verbindungen direkt unter dem Titel (die Liste ist dann ausgeblendet)
         lay.addWidget(self.start_list, 1)
@@ -654,35 +653,86 @@ class MainWindow(QMainWindow):
         outer.addStretch(1)
         return page
 
-    def _fill_start_page(self):
-        """Die jüngsten Verbindungen (ohne gelöschte), neueste zuerst."""
-        if not hasattr(self, "start_list"):
-            return
-        self.start_list.clear()
-        now = time.time()
-        used = sorted(self.cfg.recent.items(), key=lambda kv: kv[1], reverse=True)
-        shown = 0
-        for conn_id, when in used:
-            conn = self.cfg.connection_by_id(conn_id)
-            if conn is None:
-                continue
+    def _new_start_list(self, fit_height: bool = False) -> start_tiles.StartList:
+        lst = start_tiles.StartList()
+        lst.setObjectName("startList")
+        lst.setFrameShape(QFrame.Shape.NoFrame)
+        lst.setIconSize(QSize(18, 18))
+        lst.setSpacing(0)
+        lst.setHorizontalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+        lst.itemActivated.connect(self._start_item_activated)
+        lst.action.connect(self._start_tile_action)
+        if fit_height:  # Favoriten: genau so hoch wie ihre Kacheln, die Liste der zuletzt Verwendeten bekommt den Rest
+            lst.fit_height = True
+            lst.setVerticalScrollBarPolicy(Qt.ScrollBarPolicy.ScrollBarAlwaysOff)
+            lst.setSizePolicy(QSizePolicy.Policy.Expanding, QSizePolicy.Policy.Fixed)
+        return lst
+
+    def _start_favorites(self, used: list[tuple[str, float]]) -> list[Connection]:
+        """Favoriten für die Startseite: zuletzt benutzte zuerst, danach nach Name (nur wenn die Favoriten eingeschaltet sind)."""
+        if not self.cfg.favorites:
+            return []
+        when = dict(used)
+        favs = [c for c in self.cfg.connections if c.favorite]
+        favs.sort(key=lambda c: (-when.get(c.id, 0.0), (c.name or c.host).lower()))
+        return favs[:self.START_FAVORITES]
+
+    def _fill_tiles(self, lst: start_tiles.StartList, entries: list[tuple[Connection, float | None]], now: float) -> None:
+        lst.clear()
+        lst.hover_row = -1
+        for conn, when in entries:
             direct = bool(conn.remote) and conn.remote_mode == "direct"
-            icon = style.icon("monitor" if direct else "server", colors.hex_of(conn.color) or theme.colors()["muted"])
-            item = QListWidgetItem(icon, f"{conn.name or conn.host}\n{self._target(conn)}  ·  {quick.ago(now - when)}")
-            item.setData(Qt.ItemDataRole.UserRole, conn.id)
+            color = colors.hex_of(conn.color) or ""
+            icon = style.icon("monitor" if direct else "server", color or theme.colors()["muted"])
+            line = self._target(conn) + (f"  ·  {quick.ago(now - when)}" if when else "")
+            item = QListWidgetItem(icon, f"{conn.name or conn.host}\n{line}")
+            item.setData(start_tiles.ID_ROLE, conn.id)
+            item.setData(start_tiles.COLOR_ROLE, color)
+            item.setData(start_tiles.BUTTONS_ROLE, not direct)  # ein reines VNC-/RDP-Ziel hat weder Terminal noch SFTP
             item.setData(os_badge.OS_ROLE, osinfo.short(conn.os_info))
             item.setToolTip(self._kind_tip(conn) + (f"\n{conn.os_info}" if conn.os_info else ""))
-            self.start_list.addItem(item)
-            shown += 1
-            if shown >= self.START_RECENT:
+            lst.addItem(item)
+        lst.updateGeometry()
+
+    def _fill_start_page(self):
+        """Favoriten und die jüngsten Verbindungen (ohne gelöschte), neueste zuerst; Favoriten stehen nicht doppelt darunter."""
+        if not hasattr(self, "start_list"):
+            return
+        now = time.time()
+        used = sorted(self.cfg.recent.items(), key=lambda kv: kv[1], reverse=True)
+        favorites = self._start_favorites(used)
+        shown = {c.id for c in favorites}
+        recent: list[tuple[Connection, float | None]] = []
+        for conn_id, when in used:
+            conn = self.cfg.connection_by_id(conn_id)
+            if conn is None or conn.id in shown:
+                continue
+            recent.append((conn, when))
+            if len(recent) >= self.START_RECENT:
                 break
-        self.start_list.setVisible(bool(shown))
-        self.start_hint.setVisible(not shown)
+        when_by_id = dict(used)
+        self._fill_tiles(self.start_favs_list, [(c, when_by_id.get(c.id)) for c in favorites], now)
+        self._fill_tiles(self.start_list, recent, now)
+        self.start_favs_title.setVisible(bool(favorites))
+        self.start_favs_list.setVisible(bool(favorites))
+        self.start_title.setVisible(bool(recent) or not favorites)  # nur Favoriten: kein leerer Titel „Zuletzt verwendet“
+        self.start_list.setVisible(bool(recent))
+        self.start_hint.setVisible(not recent and not favorites)
 
     def _start_item_activated(self, item: QListWidgetItem):
-        conn = self.cfg.connection_by_id(item.data(Qt.ItemDataRole.UserRole))
+        conn = self.cfg.connection_by_id(item.data(start_tiles.ID_ROLE))
         if conn is not None:
             self._connect(conn)
+
+    def _start_tile_action(self, action: str, conn_id: str):
+        """Schnellknöpfe einer Kachel: neues Terminal (auch wenn die Verbindung schon offen ist) oder Dateibrowser."""
+        conn = self.cfg.connection_by_id(conn_id)
+        if conn is None:
+            return
+        if action == "sftp":
+            self._open_files(conn)
+        else:
+            self._connect(conn, new=True)
 
     def _restore_window_size(self):
         """Fenstergröße vom letzten Beenden wiederherstellen (nie größer als der Bildschirm)."""
@@ -1255,6 +1305,7 @@ class MainWindow(QMainWindow):
         item = QTreeWidgetItem([self._display_name(conn, favorite_entry), self._target(conn), self._terminal_name(conn), tag_util.format(conn.tags), conn.os_info, " · ".join(kinds)])
         item.setData(5, type_badges.KIND_ROLE, kinds)
         item.setToolTip(5, safe.tip(self._kind_tip(conn)))
+        item.setToolTip(4, safe.tip(conn.os_info))
         item.setData(0, ID_ROLE, conn.id)
         if favorite_entry:
             item.setData(0, FAV_ROLE, "entry")
@@ -2260,6 +2311,7 @@ class MainWindow(QMainWindow):
                 item = self._find_item(cid)
                 if item is not None:
                     item.setText(self.COLUMN_INDEX["os"], found)
+                    item.setToolTip(self.COLUMN_INDEX["os"], safe.tip(found))
             return
         if isinstance(exc, sftp.SftpUnknownHostKey) and attempt < len(self.OS_RETRY_MS):
             QTimer.singleShot(self.OS_RETRY_MS[attempt], lambda: self._detect_os(conn, attempt=attempt + 1))

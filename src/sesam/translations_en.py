@@ -967,4 +967,27 @@ EN: dict[str, str] = {
     "Der Verlauf konnte nicht gelesen werden: {exc}": "The history could not be read: {exc}",
     "Der gespeicherte Verlauf ist verschlüsselt, der Schlüssel aus dem Schlüsselbund ist nicht verfügbar. Der Verlauf bleibt unverändert und wird angezeigt, sobald der Schlüsselbund entsperrt ist.": "The saved history is encrypted and the key from the keyring is not available. The history stays untouched and will be shown once the keyring is unlocked.",
     "Der gespeicherte Verlauf war nicht lesbar ({kind}) und wurde als „{name}“ beiseitegelegt.": "The saved history was not readable ({kind}) and was set aside as “{name}”.",
+    # Startseite, Betriebssystem-Abzeichen, Verbindungstest
+    "Neues Terminal": "New terminal",
+    "Verbindung testen": "Test connection",
+    "Teste …": "Testing …",
+    "Meldet sich mit den eingetragenen Daten an und prüft Zugang und sudo, ohne ein Terminal zu öffnen. Die Eingaben müssen dafür nicht gespeichert sein.":
+        "Logs in with the entered details and checks access and sudo without opening a terminal. The entries do not have to be saved for this.",
+    "Bitte zuerst einen Host eintragen.": "Please enter a host first.",
+    "Test fehlgeschlagen: {exc}": "Test failed: {exc}",
+    "den Verbindungstest": "the connection test",
+    "Verbunden in {ms} ms": "Connected in {ms} ms",
+    "Schlüssel {name} oder Passwort akzeptiert": "Key {name} or password accepted",
+    "Schlüssel {name} akzeptiert": "Key {name} accepted",
+    "Passwort akzeptiert": "Password accepted",
+    "Anmeldung über Agent oder Standardschlüssel akzeptiert": "Login with agent or default key accepted",
+    "Der Host {host} ist noch nicht bekannt. Verbinde einmal im Terminal und bestätige den Host-Schlüssel, dann den Test wiederholen.":
+        "The host {host} is not known yet. Connect once in the terminal and confirm the host key, then repeat the test.",
+    "Wechsel zu {user} funktioniert": "Switching to {user} works",
+    "Wechsel zu {user} funktioniert (mit Passwort)": "Switching to {user} works (with password)",
+    "sudo verlangt ein Passwort, es ist keines für sudo hinterlegt. Im Terminal wirst du danach gefragt.":
+        "sudo asks for a password and none is saved for sudo. The terminal will ask you for it.",
+    "sudo ist auf dem Host nicht installiert.": "sudo is not installed on the host.",
+    "sudo wurde abgelehnt: {reason}": "sudo was refused: {reason}",
+    "Zeitüberschreitung beim Test von sudo.": "Timeout while testing sudo.",
 }
