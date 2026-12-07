@@ -1,6 +1,6 @@
 pkgbase = sesam
 	pkgdesc = SSH-Verbindungen verwalten und in frei konfigurierbaren Terminals öffnen
-	pkgver = 5.0.1
+	pkgver = 5.0.2
 	pkgrel = 1
 	url = https://github.com/focmb/sesam
 	arch = any
@@ -23,7 +23,7 @@ pkgbase = sesam
 	optdepends = remmina: VNC- und RDP-Viewer
 	optdepends = tigervnc: VNC-Viewer
 	optdepends = freerdp: RDP-Viewer
-	source = sesam-5.0.1.tar.gz::https://github.com/focmb/sesam/archive/v5.0.1.tar.gz
-	sha256sums = 4a75e1022a24bf5566979a67b942e0005f188f86624f07fb9ed499c8a13bbce6
+	source = sesam-5.0.2.tar.gz::https://github.com/focmb/sesam/archive/v5.0.2.tar.gz
+	sha256sums = 3a5463af6fc6ef8284e80224b0835484efc44f0ce35e810650c8422fc15a1bbe
 
 pkgname = sesam
