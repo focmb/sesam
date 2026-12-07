@@ -36,6 +36,7 @@ from .quick_dialog import QuickLauncher
 from .snippets_dialog import SnippetsDialog
 from .jobs import Job
 from .sftp_window import SftpWindow
+from .transfer_status import TransferStatus, TransferTracker
 from .sync_conflict_dialog import SyncConflictDialog
 from .sync_controller import SyncController
 from .sync_dialog import SyncDialog
@@ -263,6 +264,9 @@ class MainWindow(QMainWindow):
         self.version_label.setToolTip("Sesam")
         self.version_label.setContentsMargins(12, 0, 0, 0)  # bündig mit der Verbindungsliste
         self.statusBar().addWidget(self.version_label)
+        self.transfers = TransferTracker(self)  # Übertragungen aller Dateifenster
+        self.transfer_status = TransferStatus(self.transfers)  # direkt rechts neben der Version
+        self.statusBar().insertWidget(1, self.transfer_status)
         self.statusBar().setSizeGripEnabled(False)
         self._tunnel_timer.start()
 
@@ -2022,7 +2026,7 @@ class MainWindow(QMainWindow):
             self._open_files(conn)
 
     def _open_files(self, conn: Connection):
-        window = SftpWindow(self.cfg, conn)
+        window = SftpWindow(self.cfg, conn, tracker=self.transfers)
         self._sftp_windows.append(window)
         window.closed.connect(lambda w: self._sftp_windows.remove(w) if w in self._sftp_windows else None)
         window.show()

@@ -114,6 +114,26 @@ class SftpWindowTests(GuiTestCase):
         self.assertEqual((self.remote_root / "datei.txt").read_text(), "inhalt")
         self.wait(lambda: "datei.txt" in w.remote.list.entry_names())  # Liste wurde aktualisiert
 
+    def test_upload_reports_to_tracker(self):
+        from sesam.gui.transfer_status import TransferTracker
+
+        (self.local_dir / "datei.txt").write_text("inhalt")
+        tracker = TransferTracker()
+        from sesam.gui.sftp_window import SftpWindow
+
+        w = SftpWindow(self.cfg, self.conn, tracker=tracker)
+        self.addCleanup(w.close)
+        w.local_go(str(self.local_dir))
+        self.wait(lambda: w.session is not None and w.remote.list.directory == "/")
+        self.wait(lambda: w.local.list.topLevelItemCount() == 1)
+        self.select(w.local, "datei.txt")
+        w.upload_button.click()
+        self.wait(lambda: len(tracker.transfers) == 1)
+        self.assertEqual(tracker.transfers[0].title(), "datei.txt → Test")
+        self.wait_transfer_done(w)
+        self.wait(lambda: tracker.transfers[0].state == "ok")
+        self.assertEqual(tracker.summary().state, "ok")
+
     def test_download_selected_folder(self):
         (self.remote_root / "projekt" / "sub").mkdir(parents=True)
         (self.remote_root / "projekt" / "sub" / "b.txt").write_text("b")
@@ -337,7 +357,7 @@ class MainWindowIntegrationTests(GuiTestCase):
         self.assertTrue(w._select_connection(conn.id))
         with mock.patch.object(main_window, "SftpWindow") as window_class:
             w.open_files()
-        window_class.assert_called_once_with(cfg, conn)
+        window_class.assert_called_once_with(cfg, conn, tracker=w.transfers)
         window_class.return_value.show.assert_called_once()
         self.assertEqual(len(w._sftp_windows), 1)
 

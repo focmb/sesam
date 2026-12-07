@@ -53,7 +53,7 @@ Switch straight to root or another user after login, optionally with the stored 
 Run saved commands (with categories) on one or several hosts at once, optionally with sudo, then keep the shell open, wait for a key or close the terminal.
 
 ### File transfer (SFTP)
-Two-pane file browser with drag & drop, background progress, rename, delete and new folder; no `sftp` or `scp` needed on your computer.
+Two-pane file browser with drag & drop, background progress (also in the main window's status bar), rename, delete and new folder; no `sftp` or `scp` needed on your computer.
 
 ### Port forwarding (tunnels)
 Save local (`-L`), remote (`-R`) and dynamic SOCKS (`-D`) forwardings per connection and start and stop them with a click; running tunnels show in the tree.

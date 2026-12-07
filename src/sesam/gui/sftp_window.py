@@ -40,6 +40,10 @@ def format_size(size: int) -> str:
     return ""
 
 
+def conn_name(conn: Connection) -> str:
+    return conn.name or conn.host
+
+
 def format_time(timestamp: float) -> str:
     try:
         return datetime.fromtimestamp(timestamp).strftime("%d.%m.%Y %H:%M" if i18n.language() == "de" else "%Y-%m-%d %H:%M") if timestamp else ""
@@ -325,9 +329,10 @@ class TransferRow(QWidget):
 class SftpWindow(QMainWindow):
     closed = Signal(object)
 
-    def __init__(self, cfg: Config, conn: Connection, parent=None):
+    def __init__(self, cfg: Config, conn: Connection, parent=None, tracker=None):
         super().__init__(parent)
         self.cfg, self.conn = cfg, conn
+        self.tracker = tracker  # TransferTracker des Hauptfensters (Fortschritt in der Statuszeile), optional
         self.session: sftp.SftpSession | None = None
         self._jobs: set[Job] = set()
         self._closing = False
@@ -671,6 +676,8 @@ class SftpWindow(QMainWindow):
         row = TransferRow(f"{arrow} {label}", job)
         self.transfers_layout.insertWidget(self.transfers_layout.count() - 1, row)
         self._jobs.add(job)
+        if self.tracker is not None:
+            self.tracker.begin(job, conn_name(self.conn), direction, label, self)
 
         def ok(count):
             row.finish("ok", tr("Fertig (1 Datei)") if count == 1 else tr("Fertig ({count} Dateien)", count=count))
@@ -707,6 +714,14 @@ class SftpWindow(QMainWindow):
                 self.transfers_layout.removeWidget(w)
                 w.deleteLater()
 
+    def bring_to_front(self):
+        """Holt das Fenster nach vorn (Klick auf die Fortschrittsanzeige im Hauptfenster)."""
+        if self.isMinimized():
+            self.showNormal()
+        self.show()
+        self.raise_()
+        self.activateWindow()
+
     def active_transfers(self) -> int:
         return sum(1 for i in range(self.transfers_layout.count())
                    if isinstance(self.transfers_layout.itemAt(i).widget(), TransferRow)
@@ -736,6 +751,8 @@ class SftpWindow(QMainWindow):
             except Exception:
                 pass
             self.session = None
+        if self.tracker is not None:
+            self.tracker.release(self)
         if self._icons_connected:
             self._icons_connected = False
             theme.notifier().changed.disconnect(self._refresh_icons)
