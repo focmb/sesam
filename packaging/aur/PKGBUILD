@@ -1,6 +1,6 @@
 # Maintainer: Christian Leitzke <christian.leitzke@gmail.com>
 pkgname=sesam
-pkgver=5.0.2
+pkgver=5.1.0
 pkgrel=1
 pkgdesc="SSH-Verbindungen verwalten und in frei konfigurierbaren Terminals öffnen"
 arch=('any')
@@ -16,7 +16,7 @@ optdepends=('wireguard-tools: Endpunkt und Handshake in der WireGuard-Anzeige'
             'tigervnc: VNC-Viewer'
             'freerdp: RDP-Viewer')
 source=("$pkgname-$pkgver.tar.gz::$url/archive/v$pkgver.tar.gz")
-sha256sums=('3a5463af6fc6ef8284e80224b0835484efc44f0ce35e810650c8422fc15a1bbe')
+sha256sums=('25b65338e43771c9884236b8413dba91c9c81391f1cf43d55056e488b91d52c1')
 
 build() {
   cd "$srcdir/$pkgname-$pkgver"
