@@ -198,6 +198,17 @@ class StorageTests(unittest.TestCase):
         self.assertEqual(_from_data({"hidden_columns": []}).hidden_columns, [])  # bewusst alles eingeblendet
         self.assertEqual(_from_data({"hidden_columns": ["tags", "name", 3, "terminal", "x"]}).hidden_columns, ["terminal", "tags"])
 
+    def test_column_order_defaults_and_junk(self):
+        from sesam.storage import _from_data
+
+        default = ["type", "target", "os", "terminal", "tags"]
+        self.assertEqual(Config().column_order, default)
+        self.assertEqual(_from_data({}).column_order, default)
+        for junk in ("os", 5, None, {"os": 1}):
+            self.assertEqual(_from_data({"column_order": junk}).column_order, default, junk)
+        self.assertEqual(_from_data({"column_order": ["tags", "name", 3, "tags", "x", "type"]}).column_order,
+                         ["tags", "type", "target", "os", "terminal"])  # ungültig und doppelt fällt weg, Fehlendes folgt im Standard
+
     def test_os_info_roundtrip_and_junk(self):
         data = {"connections": [{"name": "a", "host": "h", "os_info": "Debian 12"}, {"name": "b", "host": "h", "os_info": 5},
                                 {"name": "c", "host": "h"}]}
@@ -227,6 +238,30 @@ class ColumnTests(GuiTestCase):
         self.addCleanup(w.close)
         header = w.tree.header()
         self.assertEqual([header.logicalIndex(v) for v in range(6)], [0, 5, 1, 4, 2, 3])
+
+    def test_column_order_is_remembered_across_restarts(self):
+        w = self._window()
+        self.addCleanup(w.close)
+        header = w.tree.header()
+        header.moveSection(header.visualIndex(3), 1)  # Tags direkt hinter den Namen ziehen
+        w._flush_order()
+        self.assertEqual(storage.load(self.path).column_order, ["tags", "type", "target", "os", "terminal"])
+        w2 = self._window()  # neu gestartet
+        self.addCleanup(w2.close)
+        header2 = w2.tree.header()
+        self.assertEqual([header2.logicalIndex(v) for v in range(6)], [0, 3, 5, 1, 4, 2])
+
+    def test_name_column_stays_in_front_and_closing_saves_a_pending_move(self):
+        w = self._window()
+        header = w.tree.header()
+        self.assertFalse(header.isFirstSectionMovable())
+        header.moveSection(header.visualIndex(2), 1)  # Terminal nach vorn; der Zeitgeber läuft noch
+        self.assertTrue(w._order_timer.isActive())
+        w.close()
+        self.assertEqual(storage.load(self.path).column_order, ["terminal", "type", "target", "os", "tags"])
+        w2 = self._window()
+        self.addCleanup(w2.close)
+        self.assertEqual(w2.tree.header().logicalIndex(0), 0)
 
     def test_hide_terminal_show_os_and_remember(self):
         w = self._window()

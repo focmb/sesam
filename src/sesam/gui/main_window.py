@@ -182,8 +182,9 @@ class MainWindow(QMainWindow):
         header.setSectionResizeMode(QHeaderView.ResizeMode.Interactive)  # Breite frei ziehbar
         header.setStretchLastSection(True)
         header.setMinimumSectionSize(60)
-        header.moveSection(4, 2)  # Betriebssystem steht optisch hinter dem Ziel (logische Spalte bleibt 4)
-        header.moveSection(5, 1)  # der Typ (SSH, VNC, RDP) steht optisch direkt hinter dem Namen (logische Spalte bleibt 5)
+        header.setSectionsMovable(True)
+        header.setFirstSectionMovable(False)  # der Name bleibt vorn: er trägt die Baumstruktur
+        self._apply_column_order()  # Standard: Typ direkt hinter dem Namen, Betriebssystem hinter dem Ziel (die logischen Spalten bleiben)
         self.tree.setItemDelegate(row_accent.RowAccentDelegate(self.tree))  # Auswahlbalken
         self.tree.setItemDelegateForColumn(5, type_badges.TypeBadgeDelegate(self.tree))
         self.tree.setItemDelegateForColumn(4, os_badge.OsColumnDelegate(self.tree))  # Betriebssystem als Abzeichen (Kurzform)
@@ -200,6 +201,11 @@ class MainWindow(QMainWindow):
         self._width_timer.setInterval(600)
         self._width_timer.timeout.connect(self._flush_widths)
         header.sectionResized.connect(lambda *_: self._width_timer.start())
+        self._order_timer = QTimer(self)  # umsortierte Spalten kurz nach dem Verschieben speichern
+        self._order_timer.setSingleShot(True)
+        self._order_timer.setInterval(600)
+        self._order_timer.timeout.connect(self._flush_order)
+        header.sectionMoved.connect(lambda *_: self._order_timer.start())
         self.tree.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
         self.tree.customContextMenuRequested.connect(self._context_menu)
         self.tree.itemDoubleClicked.connect(self._double_clicked)
@@ -509,6 +515,20 @@ class MainWindow(QMainWindow):
         for i, w in enumerate(widths):
             header.resizeSection(i, w)
         header.blockSignals(False)
+
+    def _apply_column_order(self):
+        """Stellt die gespeicherte Reihenfolge der Spalten hinter dem Namen her."""
+        header = self.tree.header()
+        for visual, key in enumerate(self.cfg.column_order, start=1):
+            header.moveSection(header.visualIndex(self.COLUMN_INDEX[key]), visual)
+
+    def _flush_order(self):
+        header = self.tree.header()
+        keys = {index: key for key, index in self.COLUMN_INDEX.items()}
+        order = [keys[header.logicalIndex(v)] for v in range(header.count()) if header.logicalIndex(v) in keys]
+        if order != self.cfg.column_order:
+            self.cfg.column_order = order
+            self._save_no_sync()  # reiner Anzeigezustand: kein Abgleich nötig
 
     def _apply_column_visibility(self):
         header = self.tree.header()
@@ -1213,6 +1233,9 @@ class MainWindow(QMainWindow):
         if self._width_timer.isActive():
             self._width_timer.stop()
             self._flush_widths()
+        if self._order_timer.isActive():
+            self._order_timer.stop()
+            self._flush_order()
         if self._collapse_timer.isActive():
             self._collapse_timer.stop()
             self._flush_collapsed()

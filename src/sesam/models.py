@@ -41,6 +41,7 @@ def _from_dict(cls, data: dict[str, Any]):
 
 COLUMN_KEYS = ("type", "target", "terminal", "tags", "os")  # ausblendbare Spalten der Hauptansicht (der Name bleibt immer sichtbar)
 DEFAULT_HIDDEN_COLUMNS = ("os",)
+DEFAULT_COLUMN_ORDER = ("type", "target", "os", "terminal", "tags")  # Standardreihenfolge hinter dem Namen (der Name steht immer vorn)
 FONT_SCALE_MIN, FONT_SCALE_MAX = 70, 200  # erlaubter Bereich der Schriftgröße in Prozent
 
 
@@ -387,6 +388,7 @@ class Config:
     favorites: bool = True  # Favoriten in der Hauptansicht anzeigen und bedienen; aus = Abschnitt, ★ und Menüeinträge ausgeblendet (die Markierungen bleiben erhalten; nur lokal, wird nicht synchronisiert)
     column_widths: list[int] = field(default_factory=list)  # Spaltenbreiten der Hauptansicht
     hidden_columns: list[str] = field(default_factory=lambda: list(DEFAULT_HIDDEN_COLUMNS))  # ausgeblendete Spalten (nur lokal, wird nicht synchronisiert)
+    column_order: list[str] = field(default_factory=lambda: list(DEFAULT_COLUMN_ORDER))  # Reihenfolge der Spalten hinter dem Namen (nur lokal, wird nicht synchronisiert)
     window_size: list[int] = field(default_factory=list)  # [Breite, Höhe] des Hauptfensters beim Beenden (nur lokal)
     window_maximized: bool = False  # Hauptfenster war beim Beenden maximiert (nur lokal)
     list_width: int = 0  # Breite der Verbindungsliste links neben den Terminals in Pixeln; 0 = Standard (nur lokal)

@@ -11,7 +11,7 @@ from pathlib import Path
 from .i18n import normalize as _normalize_language
 from .i18n import tr
 from . import schemes
-from .models import COLUMN_KEYS, DEFAULT_HIDDEN_COLUMNS, FONT_SCALE_MAX, FONT_SCALE_MIN, ColorScheme, Config, Connection, Identity, SshKey, Snippet, SyncSettings, Terminal, Viewer
+from .models import COLUMN_KEYS, DEFAULT_COLUMN_ORDER, DEFAULT_HIDDEN_COLUMNS, FONT_SCALE_MAX, FONT_SCALE_MIN, ColorScheme, Config, Connection, Identity, SshKey, Snippet, SyncSettings, Terminal, Viewer
 from .terminals import default_terminals, ensure_integrated
 from .viewers import BUILTIN_COMMAND, BUILTIN_ID, builtin_viewer, default_viewers, is_builtin
 
@@ -127,6 +127,17 @@ def _hidden_columns(value) -> list[str]:
     return [k for k in COLUMN_KEYS if k in value]
 
 
+def _column_order(value) -> list[str]:
+    """Reiner Anzeigezustand: gültige Schlüssel einmalig in gespeicherter Reihenfolge, fehlende folgen in Standardreihenfolge."""
+    if not isinstance(value, list):
+        return list(DEFAULT_COLUMN_ORDER)
+    order: list[str] = []
+    for key in value:
+        if isinstance(key, str) and key in COLUMN_KEYS and key not in order:
+            order.append(key)
+    return order + [k for k in DEFAULT_COLUMN_ORDER if k not in order]
+
+
 RECENT_MAX = 100
 
 
@@ -200,6 +211,7 @@ def _from_data(data: dict) -> Config:
         list_width=_list_width(data.get("list_width")),
         recent=_recent(data.get("recent")),
         hidden_columns=_hidden_columns(data.get("hidden_columns")),
+        column_order=_column_order(data.get("column_order")),
         column_widths=_column_widths(data.get("column_widths")),
         identities=[Identity.from_dict(i) for i in data.get("identities", [])],
         snippets=[Snippet.from_dict(s) for s in data.get("snippets", []) if isinstance(s, dict)] if isinstance(data.get("snippets"), list) else [],
