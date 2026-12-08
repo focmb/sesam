@@ -829,6 +829,14 @@ EN: dict[str, str] = {
     "Favoriten": "Favorites",
     "Favoriten anzeigen": "Show favorites",
     "Reiter": "Tabs",
+    "Fenster": "Window",
+    "Minimieren": "Minimize",
+    "Maximieren": "Maximize",
+    "Wiederherstellen": "Restore",
+    "Eigener Titelbalken statt Fensterrahmen des Systems": "Custom title bar instead of the system window frame",
+    "Zeichnet den Titelbalken des Hauptfensters selbst, damit er auf jedem Rechner gleich aussieht. Verschieben, Größe ändern und Fenstermenü übernimmt das System. Gilt nur für das Hauptfenster und nur für diesen Rechner.":
+        "Draws the title bar of the main window itself so that it looks the same on every computer. Moving, resizing and the window menu are still handled by the system. Applies to the main window only and to this computer only.",
+    "Der Titelbalken wird umgestellt, sobald du die Einstellungen schließt.": "The title bar is switched as soon as you close the settings.",
     "Reiter in der Farbe der Verbindung einfärben": "Color tabs with the connection's color",
     "Hinterlegt jeden Terminal-Reiter mit der Farbe, die in der Verbindung ausgewählt ist. Verbindungen ohne Farbe bleiben unverändert.":
         "Tints each terminal tab with the color chosen in its connection. Connections without a color stay unchanged.",

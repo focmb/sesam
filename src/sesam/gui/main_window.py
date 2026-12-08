@@ -17,7 +17,7 @@ from .. import __version__
 from .. import i18n
 from ..i18n import tr
 from .. import groups as grp
-from . import os_badge, row_accent, safe, start_tiles, style, theme, type_badges
+from . import os_badge, row_accent, safe, start_tiles, style, theme, titlebar, type_badges
 from ..clipboard_history import History as ClipboardHistory
 from .. import schemes
 from .. import colors, crashlog, quick, docker, duplicates, cisco, launcher, localshell, osinfo, passwords, proxmox, runtime, sftp, snippets, remote, storage, tunnels, wireguard
@@ -163,6 +163,8 @@ class MainWindow(QMainWindow):
         # zugeklappte Gruppen: aus der Konfiguration wiederherstellen, Verwaistes (gelöschte Gruppen) verwerfen
         self.collapsed: set[str] = set(cfg.collapsed_groups) & set(grp.all_groups(cfg))
         self.setWindowTitle("Sesam")
+        self._frame = titlebar.CustomFrame(self)  # Einstellung „Eigener Titelbalken“; vor dem ersten Anzeigen, damit nichts flackert
+        self._frame.set_enabled(cfg.custom_titlebar)
         self._restore_window_size()
 
         self.search = QLineEdit()
@@ -2738,6 +2740,14 @@ class MainWindow(QMainWindow):
             self._refresh_tab(tab)
         self._save_no_sync()
 
+    def set_custom_titlebar(self, enabled: bool):
+        """Eigener Titelbalken statt Rahmen des Systems (nur lokal gespeichert); ``_apply_titlebar`` stellt das Fenster um."""
+        self.cfg.custom_titlebar = bool(enabled)
+        self._save_no_sync()
+
+    def _apply_titlebar(self):
+        self._frame.set_enabled(self.cfg.custom_titlebar)
+
     def set_toasts(self, enabled: bool):
         """Meldungen als Einblendung (an) oder in der Statuszeile (aus); wirkt sofort, nur lokal gespeichert."""
         self.cfg.toasts = bool(enabled)
@@ -2751,11 +2761,13 @@ class MainWindow(QMainWindow):
                              toasts=self.cfg.toasts, set_toasts=self.set_toasts,
                              favorites=self.cfg.favorites, set_favorites=self.set_favorites,
                              tab_colors=self.cfg.tab_colors, set_tab_colors=self.set_tab_colors,
+                             custom_titlebar=self.cfg.custom_titlebar, set_custom_titlebar=self.set_custom_titlebar,
                              theme_mode=self.cfg.theme, set_theme=self.set_theme,
                              terminal_scheme=self.cfg.terminal_scheme, set_terminal_scheme=self.set_terminal_scheme,
                              open_terminals=self.edit_terminals, open_viewers=self.edit_viewers, open_sync=self.edit_sync,
                              open_schemes=self.edit_schemes, get_theme=lambda: self.cfg.theme)
         dlg.exec()
+        self._apply_titlebar()  # der Wechsel erfolgt erst nach dem Schließen: das Fenster wird dafür kurz neu angezeigt, der Dialog soll nicht daran hängen
 
     def edit_schemes(self, parent=None):
         """Eigene Farbschemas verwalten (Live-Vorschau in der ganzen Oberfläche; „Abbrechen“ stellt alles wieder her)."""

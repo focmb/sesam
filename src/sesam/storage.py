@@ -205,6 +205,7 @@ def _from_data(data: dict) -> Config:
         wireguard=data.get("wireguard") is True,
         toasts=data.get("toasts") is True,
         tab_colors=data.get("tab_colors") is True,
+        custom_titlebar=data.get("custom_titlebar") is True,
         favorites=data.get("favorites") is not False,  # ohne gültigen Wert (auch alte Konfiguration): an
         window_size=_window_size(data.get("window_size")),
         window_maximized=data.get("window_maximized") is True,

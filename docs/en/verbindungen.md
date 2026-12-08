@@ -31,6 +31,8 @@ The built-in schemes live in `src/sesam/schemes.py`: each consists of seven base
 **Font size:** in the *Settings* dialog (80 to 200 % of the system font), or by keyboard with **Ctrl + Plus** (larger), **Ctrl + Minus** (smaller) and **Ctrl + 0** (back to 100 %).
 Icons and toolbar grow with it. The setting applies immediately, is saved, and stays local (it is not synchronized via Git).
 
+**Custom title bar:** Under *Settings › Window* Sesam replaces the system window frame of the main window with its own title bar (icon, title, minimize, maximize, close); off by default. Useful when the frame looks different on different computers, for example on GNOME with Wayland (Qt draws it itself) and with X11 (the window manager draws it using the GTK theme). The colors follow the chosen color scheme; moving, resizing (at the edges), double-click to maximize and the window menu (right-click on the bar) are handled by the window system. The change takes effect as soon as you close the settings. It affects the main window only (dialogs and the file browser keep the system frame) and this computer only. On KDE and Windows the system frame is usually the better choice.
+
 **Language:** Sesam is available in German and English. In the *Settings* dialog choose *System default* (German if the system runs in German, otherwise English), *Deutsch* or *English*.
 The language applies after the next start of Sesam and is stored locally (not synchronized via Git). This also applies to the command-line mode (`sesam --connect`).
 The source texts are German; `src/sesam/i18n.py` returns the English version from `src/sesam/translations_en.py` via `tr("German text")`. Add new texts there –

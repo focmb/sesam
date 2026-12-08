@@ -13,6 +13,7 @@ class SettingsDialog(QDialog):
     def __init__(self, font_scale: int, language: str, set_font_scale, set_language, parent=None, *,
                  wireguard: bool = False, set_wireguard=None, toasts: bool = False, set_toasts=None,
                  favorites: bool = True, set_favorites=None, tab_colors: bool = False, set_tab_colors=None,
+                 custom_titlebar: bool = False, set_custom_titlebar=None,
                  theme_mode: str = "system", set_theme=None, terminal_scheme: bool = True, set_terminal_scheme=None,
                  open_terminals=None, open_viewers=None, open_sync=None, open_schemes=None, get_theme=None):
         super().__init__(parent)
@@ -110,6 +111,20 @@ class SettingsDialog(QDialog):
         else:
             self.tab_colors_box.setEnabled(False)
 
+        self._initial_titlebar = bool(custom_titlebar)
+        self.titlebar_box = QCheckBox(tr("Eigener Titelbalken statt Fensterrahmen des Systems"))
+        self.titlebar_box.setToolTip(tr("Zeichnet den Titelbalken des Hauptfensters selbst, damit er auf jedem Rechner gleich aussieht. Verschieben, Größe ändern und Fenstermenü übernimmt das System. Gilt nur für das Hauptfenster und nur für diesen Rechner."))
+        self.titlebar_box.setChecked(self._initial_titlebar)
+        if set_custom_titlebar is not None:
+            self.titlebar_box.toggled.connect(self._titlebar_toggled)
+            self._set_custom_titlebar = set_custom_titlebar
+        else:
+            self.titlebar_box.setEnabled(False)
+        self.titlebar_hint = QLabel(tr("Der Titelbalken wird umgestellt, sobald du die Einstellungen schließt."))
+        self.titlebar_hint.setWordWrap(True)
+        self.titlebar_hint.setObjectName("hint")
+        self.titlebar_hint.setVisible(False)
+
         # Verwaltungsdialoge (früher in der Seitenleiste): jeder öffnet seinen Dialog mit diesem Fenster als Elternfenster
         manage_row = QHBoxLayout()
         self.manage_buttons: dict[str, QPushButton] = {}
@@ -134,6 +149,7 @@ class SettingsDialog(QDialog):
         form.addRow(tr("Meldungen"), self.toasts_box)
         form.addRow(tr("Favoriten"), self.favorites_box)
         form.addRow(tr("Reiter"), self.tab_colors_box)
+        form.addRow(tr("Fenster"), self.titlebar_box)
         form.addRow(tr("Verwalten"), manage_row)
 
         buttons = QDialogButtonBox(QDialogButtonBox.StandardButton.Close)
@@ -147,6 +163,7 @@ class SettingsDialog(QDialog):
         layout.setSpacing(12)
         layout.addLayout(form)
         layout.addWidget(self.restart_hint)
+        layout.addWidget(self.titlebar_hint)
         layout.addWidget(buttons)
 
     def _fill_schemes(self, mode: str) -> None:
@@ -173,6 +190,10 @@ class SettingsDialog(QDialog):
         self._open_schemes(self)
         mode = self._get_theme() if self._get_theme is not None else self.scheme_box.currentData()
         self._fill_schemes(mode)
+
+    def _titlebar_toggled(self, checked: bool):
+        self._set_custom_titlebar(checked)
+        self.titlebar_hint.setVisible(checked != self._initial_titlebar)
 
     def _language_changed(self, *_):
         code = self.language_box.currentData()
