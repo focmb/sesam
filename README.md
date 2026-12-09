@@ -73,6 +73,9 @@ Ports in the tree with state, VLAN and speed; switch them on and off, change des
 ### WireGuard indicator (optional)
 The status bar shows whether the computer is connected to a WireGuard tunnel (tunnel name; connected, stale or disconnected); a click shows details.
 
+### WireGuard server clients
+For a WireGuard server, a tab in the main window lists its clients with state, name, tunnel IP, endpoint, last handshake and data volume (read-only, over SSH).
+
 ### Git synchronization
 Sync connections, groups, identities, keys and snippets between several devices; passwords and private keys are stored encrypted only (AES-256-GCM).
 

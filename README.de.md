@@ -73,6 +73,9 @@ Ports im Baum mit Zustand, VLAN und Geschwindigkeit; ein- und ausschalten, Besch
 ### WireGuard-Anzeige (optional)
 Die Statuszeile zeigt, ob der Rechner mit einem WireGuard-Tunnel verbunden ist (Tunnelname, verbunden, veraltet oder getrennt); ein Klick zeigt Einzelheiten.
 
+### WireGuard-Clients eines Servers
+Für einen WireGuard-Server listet ein Reiter im Hauptfenster seine Clients mit Zustand, Name, Tunnel-IP, Endpunkt, letztem Handshake und Datenmenge (rein lesend, per SSH).
+
 ### Synchronisation über Git
 Verbindungen, Gruppen, Identitäten, Schlüssel und Snippets zwischen mehreren Geräten abgleichen; Passwörter und private Schlüssel nur verschlüsselt (AES-256-GCM).
 

@@ -296,6 +296,8 @@ class Connection:
     proxmox: bool = False  # Gäste (VMs, LXC) des Proxmox-Hosts als Unterelemente im Baum anzeigen (ersetzt Docker)
     cisco: bool = False  # Ports eines Cisco-Geräts (IOS, IOS-XE, NX-OS) als Unterelemente im Baum anzeigen (ersetzt Docker/Proxmox)
     proxmox_vm_user: str = ""  # Benutzer für den SSH-Sprung in eine VM, leer = root
+    wg_server: bool = False  # Verbindung ist ein WireGuard-Server: „WireGuard-Clients anzeigen“ im Kontextmenü (rein lesend, per SSH)
+    wg_interface: str = ""  # nur diese WireGuard-Schnittstelle zeigen, leer = alle
     group: str = ""
     terminal_id: str = ""  # leer = Standardterminal
     notes: str = ""

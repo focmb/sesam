@@ -154,6 +154,16 @@ class ConnectionDialog(QDialog):
         self.cisco.setToolTip(tr("Beim Aufklappen werden die Ports per SSH abgefragt (show interfaces status). Ports lassen sich ein-/ausschalten "
                                  "und beschriften. Der Benutzer braucht Privilegstufe 15. Ersetzt die Docker- und Proxmox-Anzeige."))
 
+        self.wg_server = QCheckBox(tr("Dieser Host ist ein WireGuard-Server: Clients im Hauptfenster anzeigen"))
+        self.wg_server.setChecked(self.conn.wg_server)
+        self.wg_server.setToolTip(tr("Im Kontextmenü erscheint „WireGuard-Clients anzeigen“. Sesam fragt den Server per SSH ab (wg show, mit sudo, "
+                                     "falls der Benutzer nicht root ist) und liest nur; private Schlüssel verlassen den Server nie."))
+        self.wg_interface = QLineEdit(self.conn.wg_interface)
+        self.wg_interface.setPlaceholderText(tr("alle"))
+        self.wg_interface.setToolTip(tr("Nur diese Schnittstelle zeigen, z. B. wg0"))
+        self.wg_server.toggled.connect(self.wg_interface.setEnabled)
+        self.wg_interface.setEnabled(self.wg_server.isChecked())  # WireGuard teilt sich den Baum nicht: unabhängig von Docker, Proxmox und Cisco
+
         boxes = (self.docker, self.proxmox, self.cisco)
 
         def _exclusive(box, checked):
@@ -304,6 +314,8 @@ class ConnectionDialog(QDialog):
         tree.addRow(tr("Proxmox"), self.proxmox)
         tree.addRow(tr("Benutzer in VMs"), self.proxmox_vm_user)
         tree.addRow(tr("Cisco"), self.cisco)
+        tree.addRow(tr("WireGuard"), self.wg_server)
+        tree.addRow(tr("WireGuard-Schnittstelle"), self.wg_interface)
 
         remote_form = make_form()
         remote_form.addRow(tr("Fernzugriff"), self.remote_protocol)
@@ -487,6 +499,8 @@ class ConnectionDialog(QDialog):
         c.proxmox = self.proxmox.isChecked()
         c.cisco = self.cisco.isChecked()
         c.proxmox_vm_user = self.proxmox_vm_user.text().strip()
+        c.wg_server = self.wg_server.isChecked()
+        c.wg_interface = self.wg_interface.text().strip() if c.wg_server else ""
         c.group = grp.normalize(self.group.currentText())
         c.color = self.color.currentData() or ""
         c.tags = tag_util.parse(self.tags.text())

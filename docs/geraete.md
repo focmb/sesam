@@ -56,3 +56,15 @@ Ein Klick auf die Anzeige zeigt Einzelheiten: Endpunkt, Tunnel-Adresse, erlaubte
 **sudo-Passwort (Linux, optional):** Beim Einschalten der Anzeige fragt Sesam nach dem sudo-Passwort. Mit gültigem Passwort liest Sesam Endpunkt und Handshake per `sudo wg show` (höchstens alle 30 Sekunden; der private Schlüssel wird nie abgefragt). Das Passwort wird nur über die Standardeingabe an sudo übergeben und im Schlüsselbund des Systems gespeichert; beim Ausschalten wird es gelöscht. Bleibt das Feld leer, wird abgebrochen oder ist das Passwort falsch, zeigt Sesam die einfache Anzeige; ein abgelehntes Passwort probiert Sesam nicht erneut, damit sudo den Zugang nicht sperrt. Bei mehreren Tunneln steht der erste Name mit Zusatz, etwa `VZS +1`.
 
 Der Zustand wird alle 5 Sekunden im Hintergrund geprüft (Windows: alle 15 Sekunden). Linux: Sesam liest `/sys/class/net`. Windows: Sesam fragt per PowerShell die Netzwerkadapter „WireGuard Tunnel“ ab. Sesam baut selbst keine Tunnel auf und trennt keine.
+
+## WireGuard-Server: Clients anzeigen
+
+Ist eine Verbindung ein WireGuard-Server, zeigt Sesam dessen Clients (Gegenstellen) im Hauptfenster. In der Verbindung (*Bearbeiten*, Reiter *Baum-Erweiterungen*) den Haken
+**Dieser Host ist ein WireGuard-Server …** setzen; optional lässt sich eine **WireGuard-Schnittstelle** (z. B. `wg0`) eintragen, sonst zeigt Sesam alle. Danach gibt es im Kontextmenü der Verbindung
+**WireGuard-Clients anzeigen**. Das öffnet rechts einen Reiter *WireGuard · <Name>* (ein Reiter je Server).
+- **Tabelle:** Zustand (grün = Handshake jünger als drei Minuten, gelb = veraltet, grau = noch nie verbunden), Name, Tunnel-IP, Endpunkt (öffentliche Adresse des Clients), letzter Handshake sowie empfangene und gesendete Datenmenge aus Sicht des Servers. Die Kopfzeile nennt Schnittstelle, Port und „7 von 9 Clients online“. Spalten lassen sich sortieren, das Feld *Filtern* sucht in Name, IP, Endpunkt und Schlüssel; der öffentliche Schlüssel steht im Tooltip des Namens.
+- **Namen:** WireGuard kennt keine Namen. Sesam liest sie aus den Kommentaren in `/etc/wireguard/<Schnittstelle>.conf` (PiVPN `### begin name ###`, wg-easy `# Client: name`, `# BEGIN_PEER name`, `# Name = …` oder ein Kommentar direkt vor `[Peer]`). Ohne Kommentar steht der gekürzte öffentliche Schlüssel da.
+- **Abfrage:** Ein einziger SSH-Aufruf (`wg show all dump`) liest alles; der Reiter aktualisiert sich alle 10 Sekunden, solange er sichtbar ist, und über den Knopf *Aktualisieren*. Sesam liest nur: Es legt keine Clients an, ändert und löscht keine.
+- **Rechte:** `wg` braucht root. Ist der Benutzer nicht root, nutzt Sesam `sudo` mit dem gespeicherten Passwort der Verbindung (nur über die Standardeingabe, nie als Argument); mit `NOPASSWD` ist keins nötig. Jeder sudo-Aufruf steht im Protokoll des Servers.
+- **Geheimnisse:** Private und Preshared-Schlüssel werden schon auf dem Server herausgefiltert und gelangen nie zu Sesam.
+- Wie bei Docker funktioniert die Abfrage nicht über einen Jump-Host. Die Einstellungen werden mit synchronisiert, die Clients selbst nicht. Der Haken ist unabhängig von Docker, Proxmox und Cisco.

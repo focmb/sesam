@@ -56,3 +56,15 @@ Clicking the indicator shows details: endpoint, tunnel address, allowed IPs, las
 **sudo password (Linux, optional):** When you switch the indicator on, Sesam asks for your sudo password. With a valid password Sesam reads endpoint and handshake via `sudo wg show` (at most every 30 seconds; the private key is never requested). The password is passed to sudo only through standard input and stored in the system keyring; switching the indicator off deletes it. If the field stays empty, you cancel or the password is wrong, Sesam shows the simple display; a rejected password is not tried again, so that sudo does not lock the account. With several tunnels, the first name is shown with a suffix, such as `VZS +1`.
 
 The state is checked in the background every 5 seconds (Windows: every 15 seconds). Linux: Sesam reads `/sys/class/net`. Windows: Sesam asks PowerShell for the “WireGuard Tunnel” network adapters. Sesam neither sets up nor disconnects tunnels itself.
+
+## WireGuard server: show clients
+
+If a connection is a WireGuard server, Sesam shows its clients (peers) in the main window. In the connection (*Edit*, tab *Tree extensions*) tick
+**This host is a WireGuard server …**; optionally enter a **WireGuard interface** (e.g. `wg0`), otherwise Sesam shows all of them. The connection's context menu then offers
+**Show WireGuard clients**, which opens a *WireGuard · <name>* tab on the right (one tab per server).
+- **Table:** state (green = handshake younger than three minutes, yellow = stale, gray = never connected), name, tunnel IP, endpoint (the client's public address), last handshake, and data received and sent from the server's point of view. The header line names the interface, the port and “7 of 9 clients online”. Columns can be sorted, the *Filter* field searches name, IP, endpoint and key; the public key is in the name's tooltip.
+- **Names:** WireGuard has no names. Sesam reads them from the comments in `/etc/wireguard/<interface>.conf` (PiVPN `### begin name ###`, wg-easy `# Client: name`, `# BEGIN_PEER name`, `# Name = …` or a comment right before `[Peer]`). Without a comment the shortened public key is shown.
+- **Query:** a single SSH call (`wg show all dump`) reads everything; the tab refreshes every 10 seconds while it is visible, and with the *Refresh* button. Sesam only reads: it does not add, change or delete clients.
+- **Privileges:** `wg` needs root. If the user is not root, Sesam uses `sudo` with the connection's saved password (passed only over standard input, never as an argument); with `NOPASSWD` none is needed. Every sudo call appears in the server's log.
+- **Secrets:** private and preshared keys are filtered out on the server and never reach Sesam.
+- As with Docker, the query does not work through a jump host. The settings are synchronized, the clients themselves are not. The checkbox is independent of Docker, Proxmox and Cisco.

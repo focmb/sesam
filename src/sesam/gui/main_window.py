@@ -47,6 +47,7 @@ from .terminals_dialog import TerminalsDialog
 from .toast import ToastHost
 from .viewers_dialog import ViewersDialog
 from .wireguard_indicator import WireGuardIndicator
+from .wg_server_view import WgServerView
 
 ID_ROLE = int(Qt.ItemDataRole.UserRole)  # Verbindungs-ID
 GROUP_ROLE = ID_ROLE + 1  # Gruppenpfad
@@ -154,6 +155,7 @@ class MainWindow(QMainWindow):
         self._docker_expanded: set[str] = set()  # aufgeklappte Hosts
         self._docker_passwords: dict[str, str] = {}  # nachgefragte Passwörter, nur im Speicher
         self._docker_jobs: set[Job] = set()
+        self._wg_views: dict[str, WgServerView] = {}  # WireGuard-Reiter je Verbindungs-ID (nur zur Laufzeit)
         self._lost_key: tuple | None = None
         self._os_jobs: set[Job] = set()
         self._os_busy: set[str] = set()  # Verbindungen, deren Betriebssystem gerade abgefragt wird
@@ -1086,9 +1088,50 @@ class MainWindow(QMainWindow):
 
     def _close_terminal_tab(self, index: int):
         tab = self.tabs.widget(index)
+        if isinstance(tab, WgServerView):
+            self._close_wg_tab(tab)
+            return
         if not isinstance(tab, TerminalTab):
             return
         self._end_views(tab.views())
+
+    # --- WireGuard-Clients eines Servers ---
+    def open_wg_clients(self):
+        """Zeigt die WireGuard-Clients der gewählten Verbindung in einem Reiter (ein Reiter je Server)."""
+        conn = self._selected()
+        if conn is None or not conn.wg_server:
+            return
+        view = self._wg_views.get(conn.id)
+        if view is None:
+            view = WgServerView(self.cfg, conn.id, self)
+            self._wg_views[conn.id] = view
+            index = self.tabs.addTab(view, tr("WireGuard · {name}", name=conn.name or conn.host))
+            self.tabs.setTabToolTip(index, conn.name or conn.host)
+            self._update_stack()
+        else:
+            view.refresh()
+        self.tabs.setCurrentWidget(view)
+
+    def _close_wg_tab(self, view: WgServerView):
+        view.stop()
+        index = self.tabs.indexOf(view)
+        if index >= 0:
+            self.tabs.removeTab(index)
+        self._wg_views.pop(view.conn_id, None)
+        view.deleteLater()
+        self._update_stack()
+
+    def _sync_wg_tabs(self):
+        """Nach dem Bearbeiten oder Löschen: Reiter von Verbindungen ohne WireGuard-Haken schließen, die übrigen neu benennen."""
+        for conn_id, view in list(self._wg_views.items()):
+            conn = self.cfg.connection_by_id(conn_id)
+            if conn is None or not conn.wg_server:
+                self._close_wg_tab(view)
+                continue
+            index = self.tabs.indexOf(view)
+            if index >= 0:
+                self.tabs.setTabText(index, tr("WireGuard · {name}", name=conn.name or conn.host))
+            view.refresh()
 
     def _close_view(self, view: TerminalView):
         self._end_views([view])
@@ -1225,6 +1268,8 @@ class MainWindow(QMainWindow):
         self._clip_save.stop()  # nach dem Leeren: der Zeitgeber hat durch die Änderung neu gestartet
         self.clipboard.save()
         self.wg_indicator.stop()
+        for view in self._wg_views.values():
+            view.stop()
         self._tunnel_timer.stop()
         self.remote.stop_all()  # die Tunnel des Fernzugriffs enden mit dem Programm
         self.tunnels.stop_all()  # Tunnel gehören zu dieser Sitzung und enden mit ihr
@@ -1498,6 +1543,8 @@ class MainWindow(QMainWindow):
             if conn.remote and conn.remote_mode == "direct":
                 menu.addAction(tr("Per SSH verbinden")).triggered.connect(lambda: self._open_connection(conn))
             menu.addAction(self.a_files)
+            if conn.wg_server:
+                menu.addAction(tr("WireGuard-Clients anzeigen")).triggered.connect(self.open_wg_clients)
             self._remote_menu(menu, conn)
             if self.cfg.favorites:
                 menu.addAction(tr("Aus Favoriten entfernen") if conn.favorite else tr("Zu Favoriten hinzufügen")).triggered.connect(
@@ -2414,6 +2461,7 @@ class MainWindow(QMainWindow):
             self._docker_forget(conn.id)  # Zugang oder Docker-Einstellungen können sich geändert haben
             self._save()
             self.refresh()
+            self._sync_wg_tabs()
 
     def duplicate_selected(self):
         conn = self._selected()
@@ -2518,6 +2566,7 @@ class MainWindow(QMainWindow):
             self._docker_expanded.discard(conn.id)
         self._save()
         self.refresh()
+        self._sync_wg_tabs()
         if failed:
             QMessageBox.warning(self, tr("Passwort nicht gelöscht"), "\n".join(failed))
 
