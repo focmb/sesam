@@ -1,5 +1,6 @@
 """Protokoll je Verbindung: Pfad, Rotation, Stufen, ssh -v und die Ausgabe von run_ssh."""
 import io
+import os
 import sys
 import tempfile
 import unittest
@@ -50,7 +51,9 @@ class FindLogsTests(unittest.TestCase):
 
     def test_logs_are_found_by_id_even_after_a_rename(self):
         conn = Connection("Alt", "h")
-        connlog.ConnLog(connlog.log_path(conn)).line("alt")
+        old_path = connlog.log_path(conn)
+        connlog.ConnLog(old_path).line("alt")
+        os.utime(old_path, (1_000_000_000, 1_000_000_000))  # eindeutig älter: schnelle Schreibvorgänge bekommen sonst oft denselben Zeitstempel
         conn.name = "Neu"
         connlog.ConnLog(connlog.log_path(conn)).line("neu")
         other = Connection("Andere", "h")
