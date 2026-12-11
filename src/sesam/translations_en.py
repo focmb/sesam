@@ -589,6 +589,13 @@ EN: dict[str, str] = {
     "ohne sudo": "without sudo",
     # connection_dialog: Protokoll
     "Protokoll": "Log",
+    "Protokoll öffnen": "Open log",
+    "Protokoll löschen": "Delete log",
+    "Für „{name}“ gibt es noch kein Protokoll.": "There is no log for “{name}” yet.",
+    "Das Protokoll konnte nicht geöffnet werden: {path}": "The log could not be opened: {path}",
+    "Protokoll von „{name}“ wirklich löschen?": "Really delete the log of “{name}”?",
+    "Das Protokoll von „{name}“ konnte nicht vollständig gelöscht werden.": "The log of “{name}” could not be deleted completely.",
+    "Protokoll von „{name}“ gelöscht.": "Log of “{name}” deleted.",
     "Normal": "Normal",
     "Ausführlich (ssh -v)": "Verbose (ssh -v)",
     "Schreibt Start, Meldungen von ssh, Exit-Code und Dauer jeder Sitzung in eine Protokolldatei im Sesam-Ordner (Unterordner logs). „Ausführlich“ ergänzt die Debug-Ausgabe von ssh -v, die nur in der Datei steht. Passwörter werden nicht protokolliert.":

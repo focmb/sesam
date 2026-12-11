@@ -31,6 +31,23 @@ def log_path(conn) -> Path:
     return log_dir() / f"{safe}-{conn.id[:8]}.log"
 
 
+def existing_logs(conn) -> list[Path]:
+    """Alle Protokolldateien der Verbindung (auch die rotierte und die unter einem früheren Namen angelegten: gesucht wird nach der ID)."""
+    try:
+        return sorted(log_dir().glob(f"*-{conn.id[:8]}.log*"))
+    except OSError:
+        return []
+
+
+def latest_log(conn) -> Path | None:
+    """Die zuletzt beschriebene aktuelle Protokolldatei (ohne ``.1``) oder ``None``."""
+    files = [p for p in existing_logs(conn) if p.suffix == ".log"]
+    try:
+        return max(files, key=lambda p: p.stat().st_mtime) if files else None
+    except OSError:
+        return None
+
+
 class ConnLog:
     def __init__(self, path: Path):
         self.path = path

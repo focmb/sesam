@@ -5,8 +5,8 @@ import time
 from dataclasses import replace
 from pathlib import Path
 
-from PySide6.QtCore import QSize, Qt, QTimer, Signal, Slot
-from PySide6.QtGui import QAction, QActionGroup, QBrush, QColor, QGuiApplication, QIcon, QKeySequence, QPainter
+from PySide6.QtCore import QSize, Qt, QTimer, QUrl, Signal, Slot
+from PySide6.QtGui import QAction, QActionGroup, QBrush, QColor, QDesktopServices, QGuiApplication, QIcon, QKeySequence, QPainter
 from PySide6.QtWidgets import (
     QListWidget, QListWidgetItem, QSplitter, QStackedWidget, QTabWidget, QAbstractItemView, QApplication, QFrame, QHBoxLayout, QHeaderView, QInputDialog, QLabel, QLineEdit, QMainWindow, QMenu,
     QMessageBox, QPushButton, QSizePolicy, QToolButton,
@@ -20,7 +20,7 @@ from .. import groups as grp
 from . import os_badge, row_accent, safe, start_tiles, style, theme, titlebar, type_badges
 from ..clipboard_history import History as ClipboardHistory
 from .. import schemes
-from .. import colors, crashlog, quick, docker, duplicates, cisco, launcher, localshell, osinfo, passwords, proxmox, runtime, sftp, snippets, remote, storage, tunnels, wireguard
+from .. import colors, connlog, crashlog, quick, docker, duplicates, cisco, launcher, localshell, osinfo, passwords, proxmox, runtime, sftp, snippets, remote, storage, tunnels, wireguard
 from .. import tags as tag_util
 from ..models import COLUMN_KEYS, Config, Connection, Terminal, new_id
 from ..ssh_config import parse_ssh_config
@@ -1557,6 +1557,9 @@ class MainWindow(QMainWindow):
                 menu.addAction(tr("Konfiguration speichern")).triggered.connect(lambda: self.save_device(conn))
             if _has_children(conn):
                 menu.addAction(tr("Ports aktualisieren") if conn.cisco else tr("Gäste aktualisieren") if conn.proxmox else tr("Container aktualisieren")).triggered.connect(lambda: self.reload_containers(conn.id))
+            if connlog.existing_logs(conn):
+                menu.addAction(tr("Protokoll öffnen")).triggered.connect(lambda: self.open_log(conn))
+                menu.addAction(tr("Protokoll löschen")).triggered.connect(lambda: self.delete_log(conn))
             menu.addSeparator()
             menu.addAction(self.a_edit)
             menu.addAction(self.a_dup)
@@ -2412,6 +2415,29 @@ class MainWindow(QMainWindow):
         if conn is not None:
             self._os_tried.discard(conn.id)
             self._detect_os(conn, force=True)
+
+    def open_log(self, conn: Connection):
+        """Kontextmenü: das Protokoll der Verbindung mit dem Standardprogramm für Textdateien öffnen."""
+        path = connlog.latest_log(conn)
+        if path is None:
+            self.toasts.notify(tr("Für „{name}“ gibt es noch kein Protokoll.", name=conn.name), 4000)
+        elif not QDesktopServices.openUrl(QUrl.fromLocalFile(str(path))):
+            self.toasts.notify(tr("Das Protokoll konnte nicht geöffnet werden: {path}", path=path), 8000, error=True)
+
+    def delete_log(self, conn: Connection):
+        """Kontextmenü: die Protokolldateien der Verbindung (auch die rotierte) nach Rückfrage löschen."""
+        if QMessageBox.question(self, tr("Protokoll löschen"), tr("Protokoll von „{name}“ wirklich löschen?", name=conn.name)) != QMessageBox.StandardButton.Yes:
+            return
+        failed = 0
+        for path in connlog.existing_logs(conn):
+            try:
+                path.unlink()
+            except OSError:
+                failed += 1
+        if failed:
+            self.toasts.notify(tr("Das Protokoll von „{name}“ konnte nicht vollständig gelöscht werden.", name=conn.name), 8000, error=True)
+        else:
+            self.toasts.notify(tr("Protokoll von „{name}“ gelöscht.", name=conn.name), 4000)
 
     def _apply_password(self, conn: Connection, change: str | None) -> None:
         if change is None:

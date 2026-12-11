@@ -34,6 +34,40 @@ class PathAndLevelTests(unittest.TestCase):
         self.assertEqual(Connection.from_dict({"name": "n", "host": "h"}).log, "")
 
 
+class FindLogsTests(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        patch = mock.patch.object(connlog, "log_dir", return_value=Path(tmp.name))
+        patch.start()
+        self.addCleanup(patch.stop)
+        self.dir = Path(tmp.name)
+
+    def test_no_logs(self):
+        conn = Connection("n", "h")
+        self.assertEqual(connlog.existing_logs(conn), [])
+        self.assertIsNone(connlog.latest_log(conn))
+
+    def test_logs_are_found_by_id_even_after_a_rename(self):
+        conn = Connection("Alt", "h")
+        connlog.ConnLog(connlog.log_path(conn)).line("alt")
+        conn.name = "Neu"
+        connlog.ConnLog(connlog.log_path(conn)).line("neu")
+        other = Connection("Andere", "h")
+        connlog.ConnLog(connlog.log_path(other)).line("fremd")
+        found = connlog.existing_logs(conn)
+        self.assertEqual(len(found), 2)
+        self.assertTrue(all(conn.id[:8] in p.name for p in found))
+        self.assertEqual(connlog.latest_log(conn), connlog.log_path(conn))  # die zuletzt beschriebene Datei
+
+    def test_rotated_file_is_listed_but_never_opened(self):
+        conn = Connection("n", "h")
+        rotated = connlog.log_path(conn).with_name(connlog.log_path(conn).name + ".1")
+        rotated.write_text("alt", encoding="utf-8")
+        self.assertEqual(connlog.existing_logs(conn), [rotated])
+        self.assertIsNone(connlog.latest_log(conn))
+
+
 class FileTests(unittest.TestCase):
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
