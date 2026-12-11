@@ -316,6 +316,7 @@ class Connection:
     remote_domain: str = ""  # nur RDP
     remote_args: str = ""  # nur RDP: zusätzliche Argumente für den Viewer
     favorite: bool = False  # Favorit: steht zusätzlich oben im Baum und im Schnellstarter (wird synchronisiert)
+    log: str = ""  # Protokoll der Verbindung: "" = aus, "normal" oder "verbose" (siehe sesam.connlog)
 
     @classmethod
     def from_dict(cls, data: dict[str, Any]) -> "Connection":
@@ -341,6 +342,8 @@ class Connection:
             conn.remote_mode = "tunnel"
         if not 0 <= conn.remote_port <= 65535:
             conn.remote_port = 0
+        if conn.log not in ("", "normal", "verbose"):
+            conn.log = ""
         if not isinstance(conn.os_info, str):
             conn.os_info = ""
         if isinstance(conn.os_checked, bool) or not isinstance(conn.os_checked, (int, float)):

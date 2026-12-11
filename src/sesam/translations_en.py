@@ -587,6 +587,12 @@ EN: dict[str, str] = {
     "Snippet auswählen.": "Select a snippet.",
     "mit sudo": "with sudo",
     "ohne sudo": "without sudo",
+    # connection_dialog: Protokoll
+    "Protokoll": "Log",
+    "Normal": "Normal",
+    "Ausführlich (ssh -v)": "Verbose (ssh -v)",
+    "Schreibt Start, Meldungen von ssh, Exit-Code und Dauer jeder Sitzung in eine Protokolldatei im Sesam-Ordner (Unterordner logs). „Ausführlich“ ergänzt die Debug-Ausgabe von ssh -v, die nur in der Datei steht. Passwörter werden nicht protokolliert.":
+        "Writes the start, ssh messages, exit code and duration of every session to a log file in the Sesam folder (subfolder logs). “Verbose” adds the debug output of ssh -v, which appears only in the file. Passwords are not logged.",
     # storage
     "die Datei enthält kein JSON-Objekt": "the file does not contain a JSON object",
     "kein gültiges JSON (Zeile {lineno}, Spalte {colno}: {msg})":

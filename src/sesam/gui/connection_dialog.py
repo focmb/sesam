@@ -105,6 +105,14 @@ class ConnectionDialog(QDialog):
         self.extra.setPlaceholderText(tr("z. B. -o ServerAliveInterval=30 -L 8080:localhost:80"))
         self.remote = QLineEdit(self.conn.remote_command)
         self.remote.setPlaceholderText(tr("optional, z. B. tmux attach"))
+        self.log = QComboBox()
+        self.log.addItem(tr("Aus"), "")
+        self.log.addItem(tr("Normal"), "normal")
+        self.log.addItem(tr("Ausführlich (ssh -v)"), "verbose")
+        self.log.setCurrentIndex(max(self.log.findData(self.conn.log), 0))
+        self.log.setToolTip(tr("Schreibt Start, Meldungen von ssh, Exit-Code und Dauer jeder Sitzung in eine Protokolldatei im Sesam-Ordner "
+                               "(Unterordner logs). „Ausführlich“ ergänzt die Debug-Ausgabe von ssh -v, die nur in der Datei steht. "
+                               "Passwörter werden nicht protokolliert."))
         self.sudo_mode = QComboBox()
         self.sudo_mode.addItem(tr("Aus"), "")
         self.sudo_mode.addItem(tr("sudo -i (Login-Shell des Zielbenutzers)"), "login")
@@ -303,6 +311,7 @@ class ConnectionDialog(QDialog):
         advanced.addRow(tr("Jump-Host"), self.jump)
         advanced.addRow(tr("Zusätzliche Optionen"), self.extra)
         advanced.addRow(tr("Remote-Befehl"), self.remote)
+        advanced.addRow(tr("Protokoll"), self.log)
         advanced.addRow(tr("Mit sudo"), self.sudo_mode)
         advanced.addRow(tr("sudo als Benutzer"), self.sudo_user)
         advanced.addRow("", self.sudo_pw)
@@ -490,6 +499,7 @@ class ConnectionDialog(QDialog):
         c.jump_host = self.jump.text().strip()
         c.extra_args = self.extra.text().strip()
         c.remote_command = self.remote.text().strip()
+        c.log = self.log.currentData() or ""
         c.sudo_mode = self.sudo_mode.currentData() or ""
         c.sudo_user = self.sudo_user.text().strip() if c.sudo_mode else ""
         c.sudo_use_password = self.sudo_pw.isChecked()

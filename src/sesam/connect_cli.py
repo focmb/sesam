@@ -11,7 +11,7 @@ import threading
 from dataclasses import replace
 from pathlib import Path
 
-from . import askpass, launcher, passwords, runtime, storage
+from . import __version__, askpass, connlog, launcher, passwords, runtime, storage
 from .askpass import ENV_VAR
 from .models import Connection
 from .i18n import tr
@@ -141,14 +141,32 @@ def ensure_known_hosts(conn: Connection) -> bool:
     return True
 
 
-def run_ssh(args: list[str], env: dict[str, str]) -> tuple[int, str]:
-    """Startet ssh als Unterprozess. Eingabe und Ausgabe bleiben am Terminal, stderr wird angezeigt und zugleich mitgelesen."""
+def run_ssh(args: list[str], env: dict[str, str], log: connlog.ConnLog | None = None, hide_debug: bool = False) -> tuple[int, str]:
+    """Startet ssh als Unterprozess. Eingabe und Ausgabe bleiben am Terminal, stderr wird angezeigt und zugleich mitgelesen.
+
+    Mit ``log`` wird jede stderr-Zeile auch ins Protokoll geschrieben; ``hide_debug`` hält die ausführlichen Zeilen von
+    ``ssh -v`` vom Terminal und vom mitgelesenen Text fern (sie stehen nur im Protokoll)."""
     proc = subprocess.Popen(args, env=env, stderr=subprocess.PIPE)
     captured = bytearray()
 
     def pump():
         fd = proc.stderr.fileno()
         out = getattr(sys.stderr, "buffer", None)
+
+        def show(data: bytes) -> None:
+            if len(captured) < _CAPTURE_LIMIT:
+                captured.extend(data)
+            try:
+                if out is not None:
+                    out.write(data)
+                    out.flush()
+                else:
+                    sys.stderr.write(data.decode("utf-8", "replace"))
+                    sys.stderr.flush()
+            except (OSError, ValueError):
+                pass
+
+        pending = b""  # nur mit Protokoll: unvollständige letzte Zeile
         while True:
             try:
                 chunk = os.read(fd, 4096)
@@ -156,17 +174,18 @@ def run_ssh(args: list[str], env: dict[str, str]) -> tuple[int, str]:
                 break
             if not chunk:
                 break
-            if len(captured) < _CAPTURE_LIMIT:
-                captured.extend(chunk)
-            try:
-                if out is not None:
-                    out.write(chunk)
-                    out.flush()
-                else:
-                    sys.stderr.write(chunk.decode("utf-8", "replace"))
-                    sys.stderr.flush()
-            except (OSError, ValueError):
-                pass
+            if log is None:
+                show(chunk)
+                continue
+            *lines, pending = (pending + chunk).split(b"\n")
+            for line in lines:
+                text = line.decode("utf-8", "replace")
+                log.line(text)
+                if not (hide_debug and connlog.is_verbose_noise(text)):
+                    show(line + b"\n")
+        if log is not None and pending:
+            log.line(pending.decode("utf-8", "replace"))
+            show(pending)
 
     thread = threading.Thread(target=pump, daemon=True)
     thread.start()
@@ -247,29 +266,52 @@ def run(conn_id: str, overrides: dict[str, str] | None = None) -> int:
     if overrides:
         conn = replace(conn, **overrides)
     conn, password_key = launcher.resolve(cfg, conn)
+    log = connlog.open_for(conn)
+    if log:
+        log.line(f"=== Sitzung für „{conn.name or conn.host}“ ({destination_label(conn)}), Sesam {__version__} ===")
+
+    def fail(message: str) -> int:
+        if log:
+            log.line(f"Fehler: {message}")
+            log.line("-" * 40)
+        return _fail(message)
+
     password = None
     if conn.use_password:
         try:
             password = passwords.get_password(password_key)
         except passwords.PasswordError as exc:
-            return _fail(str(exc))
+            return fail(str(exc))
         if password is None:
             print(tr("Hinweis: Kein Passwort im Schlüsselbund gefunden, ssh fragt selbst."), file=sys.stderr)
     try:
         args, env = prepare(conn, password, askpass.askpass_path() if password is not None else "")
     except launcher.LaunchError as exc:
-        return _fail(str(exc))
+        return fail(str(exc))
     except OSError as exc:
-        return _fail(tr("Die Verbindung kann nicht vorbereitet werden: {exc}", exc=exc))
+        return fail(tr("Die Verbindung kann nicht vorbereitet werden: {exc}", exc=exc))
+    verbose = log is not None and conn.log == "verbose"
+    if verbose:
+        args.insert(1, "-v")  # ssh ist immer das erste Argument
+    if log:
+        log.line(f"Start: {launcher.join_command(args)}")
     if password is not None and "stricthostkeychecking" not in conn.extra_args.lower() and not ensure_known_hosts(conn):
-        return _fail(tr("Verbindung abgebrochen: Der Host-Schlüssel wurde nicht bestätigt."))
+        return fail(tr("Verbindung abgebrochen: Der Host-Schlüssel wurde nicht bestätigt."))
     try:
-        code, err = run_ssh(args, env)
+        code, err = run_ssh(args, env, log=log, hide_debug=verbose)
         if code == SSH_ERROR and host_key_changed(err) and forget_host_key(conn, err):
-            code, err = run_ssh(args, env)  # nur ein zweiter Versuch
+            if log:
+                log.line("Geänderter Host-Schlüssel: alter known_hosts-Eintrag entfernt, neuer Versuch")
+            code, err = run_ssh(args, env, log=log, hide_debug=verbose)  # nur ein zweiter Versuch
     except FileNotFoundError:
-        return _fail(tr("ssh wurde nicht gefunden."))
+        return fail(tr("ssh wurde nicht gefunden."))
+    if log:
+        log.finish(code)
     if code == SSH_ERROR:  # ssh selbst ist gescheitert (oder die Sitzung wurde getrennt): Fenster offen lassen, damit die Meldung lesbar bleibt
         print("\n" + tr("Die Verbindung zu {host} konnte nicht aufgebaut werden oder wurde beendet (ssh-Exit-Code {code}).", host=conn.host, code=code), file=sys.stderr)
         _wait_for_enter()
     return code
+
+
+def destination_label(conn: Connection) -> str:
+    return f"{launcher.destination(conn)}:{conn.port}"
