@@ -206,6 +206,7 @@ def _from_data(data: dict) -> Config:
         toasts=data.get("toasts") is True,
         tab_colors=data.get("tab_colors") is True,
         custom_titlebar=data.get("custom_titlebar") is True,
+        show_hidden_files=data.get("show_hidden_files") is True,  # ohne gültigen Wert (auch alte Konfiguration): aus
         favorites=data.get("favorites") is not False,  # ohne gültigen Wert (auch alte Konfiguration): an
         window_size=_window_size(data.get("window_size")),
         window_maximized=data.get("window_maximized") is True,

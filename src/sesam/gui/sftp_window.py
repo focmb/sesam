@@ -12,7 +12,7 @@ from PySide6.QtCore import QMimeData, QSize, Qt, Signal
 from . import safe
 from PySide6.QtGui import QIcon, QKeySequence, QShortcut
 from PySide6.QtWidgets import (
-    QAbstractItemView, QHBoxLayout, QHeaderView, QInputDialog, QLabel, QLineEdit, QMainWindow, QMenu, QMessageBox,
+    QAbstractItemView, QCheckBox, QHBoxLayout, QHeaderView, QInputDialog, QLabel, QLineEdit, QMainWindow, QMenu, QMessageBox,
     QProgressBar, QPushButton, QScrollArea, QSplitter, QToolButton, QTreeWidget, QTreeWidgetItem, QVBoxLayout, QWidget,
 )
 
@@ -87,6 +87,7 @@ class FileList(QTreeWidget):
         self.side = side
         self.directory = ""
         self._accept_urls = accept_urls
+        self._show_hidden = True
         self.setHeaderLabels([tr("Name"), tr("Größe"), tr("Geändert")])
         self.headerItem().setTextAlignment(1, Qt.AlignmentFlag.AlignRight | Qt.AlignmentFlag.AlignVCenter)  # über den Zahlen
         self._icons = (QIcon(), QIcon())  # (Ordner, Datei); werden vom Panel passend zur Darstellung gesetzt
@@ -117,7 +118,18 @@ class FileList(QTreeWidget):
             item = _Item(e["name"], e["is_dir"], e["size"], e["mtime"], e.get("is_link", False))
             item.setIcon(0, self._icons[0] if item.is_dir else self._icons[1])
             self.addTopLevelItem(item)
+            item.setHidden(not self._show_hidden and item.name.startswith("."))
         self.setSortingEnabled(True)
+
+    def set_hidden_visible(self, visible: bool):
+        """Blendet Einträge mit führendem Punkt ein oder aus; ausgeblendete werden abgewählt, damit keine unsichtbare Auswahl übertragen wird."""
+        self._show_hidden = visible
+        for i in range(self.topLevelItemCount()):
+            item = self.topLevelItem(i)
+            hide = not visible and item.name.startswith(".")
+            if hide:
+                item.setSelected(False)
+            item.setHidden(hide)
 
     def set_icons(self, folder: QIcon, file: QIcon, size: int):
         self._icons = (folder, file)
@@ -329,9 +341,10 @@ class TransferRow(QWidget):
 class SftpWindow(QMainWindow):
     closed = Signal(object)
 
-    def __init__(self, cfg: Config, conn: Connection, parent=None, tracker=None):
+    def __init__(self, cfg: Config, conn: Connection, parent=None, tracker=None, save=None):
         super().__init__(parent)
         self.cfg, self.conn = cfg, conn
+        self._save = save  # speichert die Konfiguration (Anzeigezustand), optional
         self.tracker = tracker  # TransferTracker des Hauptfensters (Fortschritt in der Statuszeile), optional
         self.session: sftp.SftpSession | None = None
         self._jobs: set[Job] = set()
@@ -356,12 +369,16 @@ class SftpWindow(QMainWindow):
         self.download_button.setToolTip(tr("Auswahl von rechts in den Ordner links herunterladen"))
         self.upload_button.setEnabled(False)
         self.download_button.setEnabled(False)
+        self.hidden_check = QCheckBox(tr("Versteckte Dateien"))
+        self.hidden_check.setToolTip(tr("Dateien und Ordner mit führendem Punkt anzeigen (Strg+H)"))
+        self.hidden_check.setChecked(bool(cfg.show_hidden_files))
         self.clear_button = QPushButton(tr("Liste leeren"))
         self.clear_button.setToolTip(tr("Beendete Übertragungen aus der Liste entfernen"))
         buttons = QHBoxLayout()
         buttons.addWidget(self.upload_button)
         buttons.addWidget(self.download_button)
         buttons.addStretch(1)
+        buttons.addWidget(self.hidden_check)
         buttons.addWidget(self.clear_button)
 
         self.transfers = QWidget()
@@ -402,6 +419,11 @@ class SftpWindow(QMainWindow):
         self.upload_button.clicked.connect(self.upload_selected)
         self.download_button.clicked.connect(self.download_selected)
         self.clear_button.clicked.connect(self.clear_finished)
+        self.hidden_check.toggled.connect(self._set_hidden_visible)
+        toggle_hidden = QShortcut(QKeySequence("Ctrl+H"), self)
+        toggle_hidden.setContext(Qt.ShortcutContext.WidgetWithChildrenShortcut)
+        toggle_hidden.activated.connect(self.hidden_check.toggle)
+        self._set_hidden_visible(self.hidden_check.isChecked(), save=False)
         self.remote.list.dropped.connect(self._dropped_on_remote)
         self.remote.list.dropped_urls.connect(self._urls_on_remote)
         self.local.list.dropped.connect(self._dropped_on_local)
@@ -412,6 +434,14 @@ class SftpWindow(QMainWindow):
         self._connect()
 
     # --- Hilfen ---
+    def _set_hidden_visible(self, visible: bool, save: bool = True):
+        self.local.list.set_hidden_visible(visible)
+        self.remote.list.set_hidden_visible(visible)
+        if save and self.cfg.show_hidden_files != visible:
+            self.cfg.show_hidden_files = visible
+            if self._save is not None:
+                self._save()
+
     def _start(self, fn, on_result=None, on_failed=None) -> Job:
         job = Job(fn, self)
         self._jobs.add(job)

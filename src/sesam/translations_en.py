@@ -513,6 +513,8 @@ EN: dict[str, str] = {
     "Auswahl von rechts in den Ordner links herunterladen":
         "Download the selection from the right into the folder on the left",
     "Liste leeren": "Clear list",
+    "Versteckte Dateien": "Hidden files",
+    "Dateien und Ordner mit führendem Punkt anzeigen (Strg+H)": "Show files and folders starting with a dot (Ctrl+H)",
     "Beendete Übertragungen aus der Liste entfernen": "Remove finished transfers from the list",
     "Dateien": "Files",
     "Nicht verbunden": "Not connected",

@@ -2101,7 +2101,7 @@ class MainWindow(QMainWindow):
             self._open_files(conn)
 
     def _open_files(self, conn: Connection):
-        window = SftpWindow(self.cfg, conn, tracker=self.transfers)
+        window = SftpWindow(self.cfg, conn, tracker=self.transfers, save=self._save_no_sync)
         self._sftp_windows.append(window)
         window.closed.connect(lambda w: self._sftp_windows.remove(w) if w in self._sftp_windows else None)
         window.show()

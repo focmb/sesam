@@ -1,4 +1,5 @@
 """Tests für den SFTP-Dateibrowser (Fenster) gegen einen lokalen SSH/SFTP-Server."""
+import json
 import os
 import sys
 import unittest
@@ -92,6 +93,59 @@ class SftpWindowTests(GuiTestCase):
         self.assertTrue(w.upload_button.isEnabled() and w.download_button.isEnabled())
         self.assertEqual(w.remote.path.text(), "/")
         self.assertEqual([w.remote.list.topLevelItem(i).name for i in range(2)], ["ordner", "datei.txt"])  # Ordner zuerst
+
+    def test_hidden_files_toggle(self):
+        from sesam import storage
+
+        (self.remote_root / ".versteckt").write_text("v")
+        (self.remote_root / "sichtbar.txt").write_text("s")
+        (self.local_dir / ".lokal").write_text("l")
+        saved = []
+        from sesam.gui.sftp_window import SftpWindow
+
+        w = SftpWindow(self.cfg, self.conn, save=lambda: saved.append(self.cfg.show_hidden_files))
+        self.addCleanup(w.close)
+        w.local_go(str(self.local_dir))
+        self.wait(lambda: w.session is not None and w.remote.list.topLevelItemCount() == 2)
+
+        def visible(panel):
+            return [panel.list.topLevelItem(i).name for i in range(panel.list.topLevelItemCount()) if not panel.list.topLevelItem(i).isHidden()]
+
+        self.assertFalse(w.hidden_check.isChecked())  # Voreinstellung: ausgeblendet
+        self.assertEqual(visible(w.remote), ["sichtbar.txt"])
+        self.assertEqual(visible(w.local), [])
+        self.select(w.remote, "sichtbar.txt")
+        w.hidden_check.setChecked(True)
+        self.assertEqual(sorted(visible(w.remote)), [".versteckt", "sichtbar.txt"])
+        self.assertEqual(visible(w.local), [".lokal"])
+        self.assertEqual(saved, [True])
+        self.select(w.remote, ".versteckt", "sichtbar.txt")
+        w.hidden_check.setChecked(False)
+        self.assertEqual(w.remote.list.names(), ["sichtbar.txt"])  # Ausgeblendetes ist nicht mehr ausgewählt
+        w.remote_go("/")  # nach dem Neuladen bleibt der Zustand erhalten
+        self.wait(lambda: w.remote.list.topLevelItemCount() == 2)
+        self.assertEqual(visible(w.remote), ["sichtbar.txt"])
+        self.assertEqual(saved, [True, False])
+
+    def test_hidden_files_setting_is_stored(self):
+        from sesam import storage
+        from sesam.gui.sftp_window import SftpWindow
+
+        self.cfg.show_hidden_files = True
+        w = SftpWindow(self.cfg, self.conn)
+        self.addCleanup(w.close)
+        self.assertTrue(w.hidden_check.isChecked())
+        path = Path(self.tmp.name) / "config.json"
+        storage.save(self.cfg, path)
+        self.assertTrue(storage.load(path).show_hidden_files)
+        raw = json.loads(path.read_text(encoding="utf-8"))
+        for value, expected in ((False, False), ("ja", False), (1, False), (True, True)):
+            raw["show_hidden_files"] = value
+            path.write_text(json.dumps(raw), encoding="utf-8")
+            self.assertIs(storage.load(path).show_hidden_files, expected, value)
+        del raw["show_hidden_files"]  # alte Konfiguration
+        path.write_text(json.dumps(raw), encoding="utf-8")
+        self.assertFalse(storage.load(path).show_hidden_files)
 
     def test_navigate_into_folder_and_up(self):
         (self.remote_root / "sub").mkdir()
