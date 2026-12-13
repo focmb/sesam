@@ -411,7 +411,7 @@ class MainWindowIntegrationTests(GuiTestCase):
         self.assertTrue(w._select_connection(conn.id))
         with mock.patch.object(main_window, "SftpWindow") as window_class:
             w.open_files()
-        window_class.assert_called_once_with(cfg, conn, tracker=w.transfers)
+        window_class.assert_called_once_with(cfg, conn, tracker=w.transfers, save=w._save_no_sync)
         window_class.return_value.show.assert_called_once()
         self.assertEqual(len(w._sftp_windows), 1)
 
