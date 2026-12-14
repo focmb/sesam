@@ -33,10 +33,10 @@ Icons and toolbar grow with it. The setting applies immediately, is saved, and s
 
 **Custom title bar:** Under *Settings › Window* Sesam replaces the system window frame of the main window with its own title bar (icon, title, minimize, maximize, close); off by default. Useful when the frame looks different on different computers, for example on GNOME with Wayland (Qt draws it itself) and with X11 (the window manager draws it using the GTK theme). The colors follow the chosen color scheme; moving, resizing (at the edges), double-click to maximize and the window menu (right-click on the bar) are handled by the window system. The change takes effect as soon as you close the settings. It affects the main window only (dialogs and the file browser keep the system frame) and this computer only. On KDE and Windows the system frame is usually the better choice.
 
-**Language:** Sesam is available in German and English. In the *Settings* dialog choose *System default* (German if the system runs in German, otherwise English), *Deutsch* or *English*.
-The language applies after the next start of Sesam and is stored locally (not synchronized via Git). This also applies to the command-line mode (`sesam --connect`).
-The source texts are German; `src/sesam/i18n.py` returns the English version from `src/sesam/translations_en.py` via `tr("German text")`. Add new texts there –
-the test `tests/test_i18n.py` fails as long as a text is missing from the catalog. Another language needs a second catalog file and an entry in `i18n.LANGUAGES`.
+**Language:** Sesam is available in German, English, Spanish, French, Italian and Portuguese (Brazil). In the *Settings* dialog choose *System default* (the system language, otherwise English) or one of the languages.
+The language switches immediately and is stored locally (not synchronized via Git). This also applies to the command-line mode (`sesam --connect`).
+The source texts are German; `src/sesam/i18n.py` returns the translation from the catalogs in `src/sesam/translations/` (one file per language) via `tr("German text")`. Add new texts to every catalog –
+the test `tests/test_i18n.py` fails as long as a text is missing from the catalog. Another language needs a new catalog file plus an entry in `translations/__init__.py` (`NAMES` and `catalog()`). The language switches immediately, without a restart.
 
 The look (colors, spacing, icons) comes from `src/sesam/gui/style.py`: a shared stylesheet for light and dark, generated from a
 color table (`TOKENS`, taken from the Sesam schemes in `src/sesam/schemes.py`). You change colors in that one place; icons are simple line drawings in the same module.

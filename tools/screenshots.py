@@ -320,7 +320,7 @@ def sftp_window(cfg, conns, tmp: Path, out: Path, label: str) -> None:
 def main() -> int:
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--out", default=str(ROOT / "docs" / "screenshots"), help="Zielordner")
-    ap.add_argument("--lang", default="de", choices=("de", "en"), help="Sprache der Oberfläche")
+    ap.add_argument("--lang", default="de", choices=("de", "en", "es", "fr", "it", "pt"), help="Sprache der Oberfläche")
     ap.add_argument("--only", nargs="+", choices=PARTS, help="nur diese Bilder erzeugen")
     args = ap.parse_args()
     parts = set(args.only or PARTS)
