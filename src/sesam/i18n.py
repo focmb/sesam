@@ -183,9 +183,12 @@ def _template_pattern(shown: str) -> re.Pattern | None:
     return re.compile("".join(out), re.DOTALL)
 
 
+_HARMLESS = (frozenset({"vor {n} Std.", "vor {n} h"}), frozenset({"vor {n} Min.", "vor {n} min"}))  # zwei Schreibweisen desselben Textes
+
+
 def collisions(code: str) -> dict[str, list[str]]:
     """Texte, die in der Sprache ``code`` für mehrere deutsche Schlüssel gleich lauten (für Tests)."""
-    return dict(_reverse(code).collisions)
+    return {text: keys for text, keys in _reverse(code).collisions.items() if frozenset(keys) not in _HARMLESS}
 
 
 def _reverse(code: str) -> _Reverse:
