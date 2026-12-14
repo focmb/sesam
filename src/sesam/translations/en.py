@@ -468,8 +468,6 @@ CATALOG: dict[str, str] = {
     "Solarized hell": "Solarized light",
     "Solarized dunkel": "Solarized dark",
     "Gruvbox dunkel": "Gruvbox dark",
-    "Die Sprache wird beim nächsten Start von Sesam übernommen.":
-        "The language will be applied the next time Sesam starts.",
     "Schriftgröße": "Font size",
     "Sprache": "Language",
     "Schließen": "Close",

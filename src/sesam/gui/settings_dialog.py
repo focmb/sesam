@@ -8,7 +8,7 @@ from . import theme
 
 
 class SettingsDialog(QDialog):
-    """Allgemeine Einstellungen: Schriftgröße, Farbschema, WireGuard-Anzeige, Meldungen als Einblendung und Favoriten (wirken sofort), Sprache (wirkt nach einem Neustart)."""
+    """Allgemeine Einstellungen: Schriftgröße, Farbschema, WireGuard-Anzeige, Meldungen als Einblendung und Favoriten (wirken sofort), Sprache (alle wirken sofort)."""
 
     def __init__(self, font_scale: int, language: str, set_font_scale, set_language, parent=None, *,
                  wireguard: bool = False, set_wireguard=None, toasts: bool = False, set_toasts=None,
@@ -45,10 +45,6 @@ class SettingsDialog(QDialog):
             self.language_box.addItem(name, code)
         self.language_box.setCurrentIndex(max(0, self.language_box.findData(self._initial_language)))
         self.language_box.currentIndexChanged.connect(self._language_changed)
-        self.restart_hint = QLabel(tr("Die Sprache wird beim nächsten Start von Sesam übernommen."))
-        self.restart_hint.setWordWrap(True)
-        self.restart_hint.setObjectName("hint")
-        self.restart_hint.setVisible(False)
 
         # Farbschema: „Systemvorgabe“ folgt dem Betriebssystem, die beiden Sesam-Schemas heißen weiter hell/dunkel (Config.theme)
         self._open_schemes = open_schemes
@@ -162,7 +158,6 @@ class SettingsDialog(QDialog):
         layout.setContentsMargins(20, 18, 20, 18)
         layout.setSpacing(12)
         layout.addLayout(form)
-        layout.addWidget(self.restart_hint)
         layout.addWidget(self.titlebar_hint)
         layout.addWidget(buttons)
 
@@ -196,6 +191,4 @@ class SettingsDialog(QDialog):
         self.titlebar_hint.setVisible(checked != self._initial_titlebar)
 
     def _language_changed(self, *_):
-        code = self.language_box.currentData()
-        self._set_language(code)
-        self.restart_hint.setVisible(code != self._initial_language)
+        self._set_language(self.language_box.currentData())  # gilt sofort: die Oberfläche wird beim Wechsel neu beschriftet

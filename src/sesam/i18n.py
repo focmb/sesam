@@ -4,7 +4,8 @@ Der deutsche Originaltext dient als Schlüssel (siehe ``translations``). Fehlt e
 deutsche Text stehen – die Oberfläche bleibt dadurch immer benutzbar. Platzhalter ``{name}`` werden über
 Schlüsselwörter eingesetzt: ``tr("Verbindung {name} löschen?", name=...)``.
 
-Beim Sprachwechsel zur Laufzeit setzen ``bind()`` und ``on_change()`` die Oberfläche sofort um (siehe dort).
+Beim Sprachwechsel zur Laufzeit führt ``retarget()`` einen schon angezeigten Text auf seinen deutschen Schlüssel zurück und
+übersetzt ihn neu; ``on_change()`` meldet den Wechsel an Programmteile, die sich neu aufbauen müssen (siehe ``gui.retranslate``).
 """
 from __future__ import annotations
 
@@ -12,6 +13,7 @@ import json
 import locale
 import os
 import re
+import string
 import weakref
 
 from .translations import NAMES, catalog
@@ -21,7 +23,8 @@ LANGUAGES = ("system", *NAMES)
 
 _language = "de"
 _catalog: dict[str, str] | None = None
-_bound: dict[tuple, tuple] = {}  # (id(Objekt), Setter, feste Argumente) → (weakref, Text, Platzhalter)
+_previous = "de"  # die Sprache vor dem letzten Wechsel
+_reverse_cache: dict[str, "_Reverse"] = {}
 _listeners: list = []  # Rückrufe, die nach jedem Sprachwechsel laufen (WeakMethod bzw. Funktion)
 
 
@@ -67,12 +70,17 @@ def resolve(setting: str) -> str:
 def set_language(setting: str) -> str:
     """Stellt die Sprache ein (``system`` oder ein Sprachcode) und liefert die tatsächlich genutzte.
 
-    Bereits gebundene Texte (``bind``) werden neu gesetzt, danach laufen die Rückrufe von ``on_change``.
+    Wechselt die Sprache, laufen danach die Rückrufe von ``on_change``.
     """
-    global _language, _catalog
-    _language = resolve(setting)
+    global _language, _catalog, _previous
+    new = resolve(setting)
+    changed = new != _language
+    if changed:
+        _previous = _language
+    _language = new
     _catalog = None
-    _retranslate()
+    if changed:
+        _notify()
     return _language
 
 
@@ -94,32 +102,12 @@ def decimal_comma() -> bool:
     return _language != "en"
 
 
-def bind(owner, setter: str, text: str, /, *args, **values) -> None:
-    """Setzt ``owner.<setter>(*args, tr(text))`` und merkt sich das für spätere Sprachwechsel.
-
-    Nur für feste Texte gedacht (Beschriftungen, Tooltips, Titel). Ein erneutes ``bind`` mit demselben Objekt, Setter und
-    denselben festen Argumenten ersetzt den alten Eintrag; wer den Text später selbst setzt, nutzt wieder ``bind``.
-    """
-    getattr(owner, setter)(*args, tr(text, **values))
-    key = (id(owner), setter, args)
-    _bound[key] = (weakref.ref(owner, lambda _r, k=key: _bound.pop(k, None)), text, values)
-
-
 def on_change(callback) -> None:
     """Ruft ``callback()`` nach jedem Sprachwechsel auf (für Dinge, die neu aufgebaut werden müssen). Methoden nur schwach."""
     _listeners.append(weakref.WeakMethod(callback) if hasattr(callback, "__self__") else (lambda: callback))
 
 
-def _retranslate() -> None:
-    for key, (ref, text, values) in list(_bound.items()):
-        owner = ref()
-        if owner is None:
-            _bound.pop(key, None)
-            continue
-        try:
-            getattr(owner, key[1])(*key[2], tr(text, **values))
-        except RuntimeError:  # das Qt-Objekt unter dem Python-Objekt ist schon gelöscht
-            _bound.pop(key, None)
+def _notify() -> None:
     for ref in list(_listeners):
         callback = ref()
         if callback is None:
@@ -129,6 +117,93 @@ def _retranslate() -> None:
             callback()
         except RuntimeError:  # Fenster schon gelöscht
             _listeners.remove(ref)
+
+
+class _Reverse:
+    """Führt Texte einer Sprache auf den deutschen Schlüssel zurück – genau, oder über die Vorlage mit Platzhaltern."""
+
+    def __init__(self, code: str):
+        cat = catalog(code)
+        self.exact: dict[str, str] = {}
+        self.collisions: dict[str, list[str]] = {}  # gleicher Text für verschiedene Schlüssel (der erste gewinnt)
+        self.templates: list[tuple[re.Pattern, str]] = []
+        for key in sorted(all_keys()):
+            shown = cat.get(key, key)
+            if self.exact.setdefault(shown, key) != key:
+                self.collisions.setdefault(shown, [self.exact[shown]]).append(key)
+            pattern = _template_pattern(shown)
+            if pattern is not None:
+                self.templates.append((pattern, key))
+        self.templates.sort(key=lambda t: -len(t[0].pattern))  # die genaueste Vorlage zuerst
+
+    def find(self, text: str) -> tuple[str, dict[str, str]] | None:
+        key = self.exact.get(text)
+        if key is not None:
+            return key, {}
+        for pattern, key in self.templates:
+            match = pattern.fullmatch(text)
+            if match:
+                return key, match.groupdict()
+        return None
+
+
+_all_keys: frozenset[str] | None = None
+
+
+def all_keys() -> frozenset[str]:
+    """Alle deutschen Texte, die in irgendeinem Katalog stehen."""
+    global _all_keys
+    if _all_keys is None:
+        _all_keys = frozenset(key for code in NAMES if code != "de" for key in catalog(code))
+    return _all_keys
+
+
+def _template_pattern(shown: str) -> re.Pattern | None:
+    """Regulärer Ausdruck für einen Text mit ``{platzhaltern}``; ``None`` ohne brauchbare Platzhalter."""
+    try:
+        parts = list(string.Formatter().parse(shown))
+    except ValueError:
+        return None
+    if not any(field for _, field, _, _ in parts):
+        return None
+    seen: set[str] = set()
+    out = []
+    literal_length = 0
+    for literal, field, spec, conv in parts:
+        out.append(re.escape(literal))
+        literal_length += len(literal.strip())
+        if field is None:
+            continue
+        if spec or conv or not field.isidentifier():
+            return None
+        out.append(f"(?P={field})" if field in seen else f"(?P<{field}>.*?)")
+        seen.add(field)
+    if literal_length < 3:  # nur Platzhalter: würde alles treffen
+        return None
+    return re.compile("".join(out), re.DOTALL)
+
+
+def collisions(code: str) -> dict[str, list[str]]:
+    """Texte, die in der Sprache ``code`` für mehrere deutsche Schlüssel gleich lauten (für Tests)."""
+    return dict(_reverse(code).collisions)
+
+
+def _reverse(code: str) -> _Reverse:
+    if code not in _reverse_cache:
+        _reverse_cache[code] = _Reverse(code)
+    return _reverse_cache[code]
+
+
+def retarget(text: str) -> str | None:
+    """Der neue Text zu einem Text, der vor dem letzten Sprachwechsel mit ``tr()`` entstand; ``None``, wenn er nicht daher stammt."""
+    found = _reverse(_previous).find(text)
+    if found is None:
+        return None
+    key, values = found
+    try:
+        return tr(key, **values) if values else tr(key)
+    except (KeyError, IndexError, ValueError):
+        return None
 
 
 def load_saved_language() -> str:
