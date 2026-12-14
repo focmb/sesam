@@ -80,7 +80,7 @@ For a WireGuard server, a tab in the main window lists its clients with state, n
 Sync connections, groups, identities, keys and snippets between several devices; passwords and private keys are stored encrypted only (AES-256-GCM).
 
 ### Windows and Linux
-The same experience on both systems, light and dark theme, adjustable font size, interface in German and English. You manage terminals, viewers and synchronization in the **Settings**.
+The same experience on both systems, light and dark theme, adjustable font size, interface in German, English, Spanish, French, Italian and Portuguese (Brazil; the translations are machine-made, corrections welcome), switchable instantly. You manage terminals, viewers and synchronization in the **Settings**.
 
 ## Getting started
 

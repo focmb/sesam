@@ -17,7 +17,7 @@ from .. import __version__
 from .. import i18n
 from ..i18n import tr
 from .. import groups as grp
-from . import os_badge, row_accent, safe, start_tiles, style, theme, titlebar, type_badges
+from . import os_badge, retranslate, row_accent, safe, start_tiles, style, theme, titlebar, type_badges
 from ..clipboard_history import History as ClipboardHistory
 from .. import schemes
 from .. import colors, connlog, crashlog, quick, docker, duplicates, cisco, launcher, localshell, osinfo, passwords, proxmox, runtime, sftp, snippets, remote, storage, tunnels, wireguard
@@ -133,6 +133,8 @@ class MainWindow(QMainWindow):
         super().__init__()
         self.cfg = cfg
         self.path = path
+        retranslate.install()  # Sprachwechsel: alle Beschriftungen offener Fenster neu setzen …
+        i18n.on_change(self._language_changed)  # … und danach, was sich nicht aus einem Text ableiten lässt, neu aufbauen
         self._hostkey_asker = HostKeyAsker(self)
         sftp.host_key_confirmer = self._hostkey_asker.confirm  # unbekannte Host-Schlüssel nur nach Bestätigung merken
         self._sftp_windows: list[SftpWindow] = []  # offene Dateibrowser (SFTP)
@@ -2751,9 +2753,16 @@ class MainWindow(QMainWindow):
             self._save_no_sync()  # reiner Anzeigezustand: kein Abgleich nötig
 
     def set_language(self, code: str):
-        """Merkt die Sprache; sie wird beim nächsten Start angewandt (die Fenster sind bereits aufgebaut)."""
+        """Merkt die Sprache und stellt die Oberfläche sofort um."""
         self.cfg.language = i18n.normalize(code)
         self._save_no_sync()
+        i18n.set_language(self.cfg.language)
+
+    def _language_changed(self):
+        """Nach dem Sprachwechsel: Listen und zusammengesetzte Texte neu aufbauen (die einzelnen Beschriftungen erledigt ``retranslate``)."""
+        if getattr(self, "tile_button", None) is not None:
+            self.tile_button.setText("▦  " + tr("Kacheln"))
+        self.refresh()  # Verbindungsliste mit Hinweiszeilen, Startseite
 
     @staticmethod
     def _stored_elevation() -> wireguard.Elevation | None:

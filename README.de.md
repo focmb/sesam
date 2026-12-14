@@ -80,7 +80,7 @@ Für einen WireGuard-Server listet ein Reiter im Hauptfenster seine Clients mit 
 Verbindungen, Gruppen, Identitäten, Schlüssel und Snippets zwischen mehreren Geräten abgleichen; Passwörter und private Schlüssel nur verschlüsselt (AES-256-GCM).
 
 ### Windows und Linux
-Gleiche Bedienung auf beiden Systemen, helles und dunkles Design, einstellbare Schriftgröße, Oberfläche auf Deutsch und Englisch. Terminals, Viewer und Synchronisation verwaltest du in den **Einstellungen**.
+Gleiche Bedienung auf beiden Systemen, helles und dunkles Design, einstellbare Schriftgröße, Oberfläche auf Deutsch, Englisch, Spanisch, Französisch, Italienisch und Portugiesisch (Brasilien; maschinell übersetzt, Korrekturen willkommen), sofort umschaltbar. Terminals, Viewer und Synchronisation verwaltest du in den **Einstellungen**.
 
 ## Start
 

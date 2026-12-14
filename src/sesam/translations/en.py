@@ -1,6 +1,6 @@
 """Englische Texte. Schlüssel ist der deutsche Originaltext (siehe ``sesam.i18n``)."""
 
-EN: dict[str, str] = {
+CATALOG: dict[str, str] = {
     # Konstanten
     "Lokales Terminal": "Local terminal",
     "Lokal": "Local",
@@ -222,7 +222,7 @@ EN: dict[str, str] = {
     " · mit Passphrase geschützt": " · protected with passphrase",
     "nein (Passwort-Synchronisation aktivieren, um ihn zu übertragen)":
         "no (enable password synchronization to transfer it)",
-    "Importieren": "Import",
+    "Importieren": "Import key",
     "\n\nNoch zugewiesen an: ": "\n\nStill assigned to: ",
     "Der Schlüssel ist geschützt. Passphrase (nur zum Auslesen des öffentlichen Teils):":
         "The key is protected. Passphrase (only to read the public part):",
@@ -430,7 +430,7 @@ EN: dict[str, str] = {
     "{label}: Kontrast {ratio} zu 1 ist schwer lesbar (empfohlen: mindestens {min}).": "{label}: contrast {ratio} to 1 is hard to read (recommended: at least {min}).",
     "Erfolg, Warnung, Fehler und Akzent werden bei Bedarf automatisch so angepasst, dass sie lesbar bleiben.": "Success, warning, error and accent are adjusted automatically where needed so they stay readable.",
     "Mitgelieferte Schemas lassen sich nicht ändern. „Duplizieren“ erzeugt eine bearbeitbare Kopie.": "Built-in schemes cannot be changed. “Duplicate” creates an editable copy.",
-    "Oberfläche": "Interface",
+    "Oberfläche": "User interface",
     "ANSI-Farben": "ANSI colors",
     "ausgewählter Text": "selected text",
     "Verwalten …": "Manage …",
@@ -468,8 +468,6 @@ EN: dict[str, str] = {
     "Solarized hell": "Solarized light",
     "Solarized dunkel": "Solarized dark",
     "Gruvbox dunkel": "Gruvbox dark",
-    "Die Sprache wird beim nächsten Start von Sesam übernommen.":
-        "The language will be applied the next time Sesam starts.",
     "Schriftgröße": "Font size",
     "Sprache": "Language",
     "Schließen": "Close",
@@ -805,7 +803,7 @@ EN: dict[str, str] = {
         "Address the tunnel listens on. Empty or 127.0.0.1: this computer only. 0.0.0.0 or * makes the tunnel reachable for every computer on the network.",
     "Host, wie ihn der Server sieht, z. B. localhost": "Host as seen by the server, e.g. localhost",
     "Zielport": "Destination port",
-    "Art": "Type",
+    "Art": "Kind",
     "Lauschadresse": "Listen address",
     "Hinzufügen …": "Add …",
     "Entfernen": "Remove",

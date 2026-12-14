@@ -13,8 +13,10 @@ from gui_base import GuiTestCase
 from sesam import i18n, storage
 from sesam.i18n import tr
 from sesam.models import Config, Connection
-from sesam.translations_en import EN
+from sesam.translations import NAMES, catalog
 
+CODES = [c for c in NAMES if c != "de"]  # Deutsch ist die Quellsprache und hat keinen Katalog
+EN = catalog("en")
 SRC = Path(__file__).resolve().parent.parent / "src" / "sesam"
 # im Englischen gleich geschrieben: bewusst nicht im Katalog
 SAME_IN_ENGLISH = {"Login", "Name*", "Host*", "Port", "Jump-Host", "Docker", "Proxmox", "Cisco", "root", "VM", "Tags", "Terminal", "Shell", "Branch", "Orange", "Monokai", "Dracula", "Nord", "One Dark", "Tokyo Night"}
@@ -34,7 +36,7 @@ def _literal_keys() -> dict[str, str]:
     """Alle Texte, die als Zeichenkette direkt an ``tr()`` übergeben werden → Fundstelle."""
     found = {}
     for path in sorted(SRC.rglob("*.py")):
-        if path.name == "translations_en.py":
+        if path.parent.name == "translations":
             continue
         for node in ast.walk(ast.parse(path.read_text(encoding="utf-8"))):
             if isinstance(node, ast.Call) and isinstance(node.func, ast.Name) and node.func.id == "tr" and node.args:
@@ -68,16 +70,62 @@ class TrTests(LanguageCase):
         self.assertEqual(tr("Löschen"), "Löschen")
 
     def test_unknown_setting_means_system(self):
-        self.assertEqual(i18n.normalize("fr"), "system")
+        self.assertEqual(i18n.normalize("xx"), "system")
         self.assertEqual(i18n.normalize(None), "system")
         self.assertEqual(i18n.normalize("en"), "en")
+        for code in NAMES:
+            self.assertEqual(i18n.normalize(code), code)
 
     def test_system_language_follows_environment(self):
-        for lang, expected in (("de_DE.UTF-8", "de"), ("de_AT", "de"), ("en_US.UTF-8", "en"), ("fr_FR.UTF-8", "en")):
+        for lang, expected in (("de_DE.UTF-8", "de"), ("de_AT", "de"), ("en_US.UTF-8", "en"), ("fr_FR.UTF-8", "fr"), ("es_MX.UTF-8", "es"), ("it_CH", "it"),
+                               ("pt_BR.UTF-8", "pt"), ("pt_PT", "pt"), ("ja_JP.UTF-8", "en"), ("C", "en")):
             with self.subTest(lang=lang), mock.patch.dict(os.environ, {"LANGUAGE": "", "LC_ALL": lang, "LC_MESSAGES": "", "LANG": ""}):
                 self.assertEqual(i18n.resolve("system"), expected)
         self.assertEqual(i18n.resolve("de"), "de")
         self.assertEqual(i18n.resolve("en"), "en")
+
+    def test_language_list_picks_the_first_available_language(self):
+        with mock.patch.dict(os.environ, {"LANGUAGE": "ja:fr:de", "LC_ALL": "", "LC_MESSAGES": "", "LANG": "en_US.UTF-8"}):
+            self.assertEqual(i18n.resolve("system"), "fr")
+
+    def test_every_language_has_a_name_and_is_selectable(self):
+        self.assertEqual(i18n.LANGUAGES, ("system", *NAMES))
+        self.assertEqual(i18n.LANGUAGE_NAMES["pt"], "Português (Brasil)")
+
+    def test_formats_follow_the_language(self):
+        for code, comma, example in (("de", True, "31.12.2025 23:59"), ("en", False, "2025-12-31 23:59"), ("fr", True, "31/12/2025 23:59"), ("pt", True, "31/12/2025 23:59")):
+            with self.subTest(code=code):
+                i18n.set_language(code)
+                self.assertEqual(i18n.decimal_comma(), comma)
+                import datetime
+
+                self.assertEqual(datetime.datetime(2025, 12, 31, 23, 59).strftime(i18n.date_format()), example)
+
+    def test_retarget_converts_a_displayed_text_to_the_new_language(self):
+        i18n.set_language("en")  # vorher Deutsch
+        self.assertEqual(i18n.retarget("Löschen"), "Delete")
+        self.assertEqual(i18n.retarget("3 Verbindung(en)"), "3 connection(s)")  # Platzhalter bleiben erhalten
+        self.assertEqual(i18n.retarget("Version 5.8.0"), "Version 5.8.0")
+        self.assertIsNone(i18n.retarget("mein-server"))  # eigene Namen gehören keinem Schlüssel
+        i18n.set_language("de")  # vorher Englisch
+        self.assertEqual(i18n.retarget("Delete"), "Löschen")
+        self.assertEqual(i18n.retarget("3 connection(s)"), "3 Verbindung(en)")
+        self.assertEqual(i18n.retarget("Das Paket „pyte“ ist nicht installiert (pip install pyte)."), None)
+
+    def test_retarget_between_two_foreign_languages_goes_through_the_german_key(self):
+        i18n.set_language("en")
+        i18n.set_language("fr")
+        self.assertEqual(i18n.retarget("Delete"), catalog("fr").get("Löschen", "Löschen"))
+
+    def test_listeners_run_once_per_change(self):
+        seen = []
+        count = len(i18n._listeners)
+        self.addCleanup(lambda: i18n._listeners.__delitem__(slice(count, None)))
+        i18n.on_change(lambda: seen.append(i18n.language()))
+        i18n.set_language("en")
+        i18n.set_language("en")  # unverändert: kein Rückruf
+        i18n.set_language("de")
+        self.assertEqual(seen, ["en", "de"])
 
     def test_saved_language_is_read_without_gui(self):
         import tempfile
@@ -85,22 +133,47 @@ class TrTests(LanguageCase):
         with tempfile.TemporaryDirectory() as tmp:
             with mock.patch.dict(os.environ, {"XDG_CONFIG_HOME": tmp, "APPDATA": tmp}):
                 path = storage.config_path()
-                self.assertEqual(i18n.load_saved_language() in ("de", "en"), True)  # keine Datei: Systemsprache
+                self.assertIn(i18n.load_saved_language(), NAMES)  # keine Datei: Systemsprache
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text(json.dumps({"language": "en"}), encoding="utf-8")
                 self.assertEqual(i18n.load_saved_language(), "en")
                 path.write_text("kein json", encoding="utf-8")
-                self.assertIn(i18n.load_saved_language(), ("de", "en"))  # beschädigt: kein Absturz
+                self.assertIn(i18n.load_saved_language(), NAMES)  # beschädigt: kein Absturz
 
 
 class CatalogTests(unittest.TestCase):
-    def test_every_text_has_an_english_translation(self):
-        missing = {k: where for k, where in _literal_keys().items() if k not in EN and k not in SAME_IN_ENGLISH}
-        self.assertEqual(missing, {}, "Diese Texte fehlen in translations_en.py")
+    def test_every_text_has_a_translation(self):
+        keys = _literal_keys()
+        for code in CODES:
+            with self.subTest(language=code):
+                cat = catalog(code)
+                missing = {k: where for k, where in keys.items() if k not in cat and k not in SAME_IN_ENGLISH}
+                self.assertEqual(missing, {}, f"Diese Texte fehlen in translations/{code}.py")
 
-    def test_translations_keep_the_placeholders(self):
-        bad = [k for k, v in EN.items() if _fields(k) != _fields(v)]
-        self.assertEqual(bad, [])
+    def test_translations_keep_the_placeholders_and_tags(self):
+        tag = re.compile(r"</?[a-zA-Z][^>]*>")
+        for code in CODES:
+            with self.subTest(language=code):
+                cat = catalog(code)
+                self.assertEqual([k for k, v in cat.items() if _fields(k) != _fields(v)], [])
+                self.assertEqual([k for k, v in cat.items() if sorted(tag.findall(k)) != sorted(tag.findall(v))], [])
+                self.assertEqual([k for k, v in cat.items() if k.count("\n") != v.count("\n")], [])
+
+    def test_no_ambiguous_translations(self):
+        """Zwei deutsche Texte mit gleicher Übersetzung ließen sich beim Sprachwechsel nicht mehr auseinanderhalten."""
+        for code in CODES:
+            with self.subTest(language=code):
+                self.assertEqual(i18n.collisions(code), {})
+
+    def test_no_empty_translations(self):
+        for code in CODES:
+            with self.subTest(language=code):
+                self.assertEqual([k for k, v in catalog(code).items() if not v.strip()], [])
+
+    def test_every_language_translates_the_same_texts(self):
+        for code in CODES:
+            with self.subTest(language=code):
+                self.assertEqual(set(catalog(code)) ^ set(EN), set())
 
     def test_no_unused_entries(self):
         from sesam.gui import sync_dialog, terminals_dialog, snippets_dialog, main_window, quick_dialog, viewers_dialog
@@ -119,11 +192,16 @@ class CatalogTests(unittest.TestCase):
         constants = [sync_dialog.HELP, terminals_dialog.HELP, viewers_dialog.HELP, *snippets_dialog.AFTER_LABELS.values(),
                      *main_window.MainWindow.THEME_TIPS.values(), *(name for name, _ in colors.PALETTE.values()),
                      "Eingabeaufforderung (cmd)", *quick_dialog.SECTION_TITLES.values(), *(s.name for s in schemes.BUILTIN), *_dialog_labels()]
-        self.assertEqual([c for c in constants if c not in EN and c not in SAME_IN_ENGLISH], [])
+        for code in CODES:
+            with self.subTest(language=code):
+                cat = catalog(code)
+                self.assertEqual([c for c in constants if c not in cat and c not in SAME_IN_ENGLISH], [])
 
-    def test_english_has_no_german_leftovers(self):
+    def test_translations_have_no_german_leftovers(self):
         umlauts = re.compile(r"[äöüÄÖÜß]")
-        self.assertEqual([v for v in EN.values() if umlauts.search(v)], [])
+        for code in CODES:
+            with self.subTest(language=code):
+                self.assertEqual([v for v in catalog(code).values() if umlauts.search(v)], [])
 
     def test_catalog_keys_are_unique_texts(self):
         self.assertEqual(len(EN), len(set(EN)))
@@ -140,7 +218,7 @@ class ConfigTests(unittest.TestCase):
             storage.save(cfg, p)
             self.assertEqual(storage.load(p).language, "en")
             data = json.loads(p.read_text(encoding="utf-8"))
-            for raw in ("fr", 5, None, ["en"]):
+            for raw in ("xx", 5, None, ["en"]):
                 data["language"] = raw
                 p.write_text(json.dumps(data), encoding="utf-8")
                 self.assertEqual(storage.load(p).language, "system", raw)
@@ -163,17 +241,18 @@ class EnglishUiTests(GuiTestCase):
         self.assertEqual(dlg.windowTitle(), "Einstellungen")
         self.assertEqual([dlg.size_box.itemData(i) for i in range(dlg.size_box.count())], list(__import__("sesam.gui.theme", fromlist=["x"]).SCALE_STEPS))
         self.assertEqual(dlg.language_box.currentData(), "system")
-        self.assertTrue(dlg.restart_hint.isHidden())
         dlg.size_box.setCurrentIndex(dlg.size_box.findData(150))
         self.assertEqual(w.cfg.font_scale, 150)
         self.assertEqual(storage.load(self.path).font_scale, 150)
         dlg.language_box.setCurrentIndex(dlg.language_box.findData("en"))
         self.assertEqual(w.cfg.language, "en")
         self.assertEqual(storage.load(self.path).language, "en")
-        self.assertFalse(dlg.restart_hint.isHidden())  # Sprache gilt erst nach dem Neustart
-        self.assertEqual(i18n.language(), "de")  # laufende Sitzung bleibt unverändert
+        self.assertEqual(i18n.language(), "en")  # die Sprache gilt sofort
+        self.assertEqual(dlg.windowTitle(), "Settings")  # auch der offene Dialog wechselt
+        self.assertEqual(dlg.language_box.itemText(0), "System default")
+        dlg.language_box.setCurrentIndex(dlg.language_box.findData("de"))
+        self.assertEqual(dlg.windowTitle(), "Einstellungen")
         dlg.language_box.setCurrentIndex(dlg.language_box.findData("system"))
-        self.assertTrue(dlg.restart_hint.isHidden())
         dlg.size_box.setCurrentIndex(dlg.size_box.findData(100))
         self.assertEqual(w.cfg.font_scale, 100)
 
@@ -186,6 +265,31 @@ class EnglishUiTests(GuiTestCase):
         self.assertEqual(dlg.language_box.currentData(), "de")
         dlg.findChildren(__import__("PySide6.QtWidgets", fromlist=["x"]).QPushButton)[0].click()
         self.assertEqual(seen[-1], 100)
+
+    def test_main_window_switches_language_live(self):
+        w = self._window()
+        self.assertEqual(w.tool_buttons["a_connect"].text(), "Verbinden")
+        w.set_language("en")
+        self.assertEqual(w.tool_buttons["a_connect"].text(), "Connect")
+        self.assertEqual(w.tool_buttons["a_connect"].toolTip().split(" (")[0], "Connect")
+        self.assertEqual(w.tree.headerItem().text(1), "Target")
+        self.assertEqual(w.search.placeholderText(), "Search (name, host, user, group) …")
+        self.assertEqual(w.theme_actions["system"].text(), "Same as system")
+        self.assertIn("Version", w.version_label.text())
+        w.set_language("de")
+        self.assertEqual(w.tool_buttons["a_connect"].text(), "Verbinden")
+        self.assertEqual(w.tree.headerItem().text(1), "Ziel")
+        self.assertEqual(w.search.placeholderText(), "Suchen (Name, Host, Benutzer, Gruppe) …")
+        self.assertEqual(w.cfg.language, "de")
+        self.assertEqual(storage.load(self.path).language, "de")
+
+    def test_own_names_survive_a_language_switch(self):
+        storage.save(Config(connections=[Connection("Lokal", "h", group="Favoriten")]), self.path)
+        w = self._window()
+        w.set_language("en")
+        w.set_language("de")
+        self.assertEqual(w.cfg.connections[0].name, "Lokal")
+        self.assertEqual(w.cfg.connections[0].group, "Favoriten")
 
     def test_main_window_speaks_english(self):
         i18n.set_language("en")

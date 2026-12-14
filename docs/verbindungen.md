@@ -33,10 +33,10 @@ Icons und Werkzeugzeile wachsen mit. Die Einstellung gilt sofort, wird gespeiche
 
 **Eigener Titelbalken:** Unter *Einstellungen › Fenster* ersetzt Sesam den Fensterrahmen des Systems im Hauptfenster durch einen eigenen Titelbalken (Symbol, Titel, Minimieren, Maximieren, Schließen), standardmäßig aus. Sinnvoll, wenn der Rahmen auf verschiedenen Rechnern verschieden aussieht, etwa unter GNOME mit Wayland (Qt zeichnet ihn selbst) und mit X11 (der Fenstermanager zeichnet ihn nach dem GTK-Theme). Die Farben folgen dem gewählten Farbschema; Verschieben, Größe ändern (an den Rändern), Doppelklick zum Maximieren und das Fenstermenü (Rechtsklick auf den Balken) übernimmt das Fenstersystem. Der Wechsel gilt, sobald du die Einstellungen schließt. Er betrifft nur das Hauptfenster (Dialoge und der Dateibrowser behalten den Rahmen des Systems) und nur diesen Rechner. Unter KDE und Windows ist der Rahmen des Systems meist die bessere Wahl.
 
-**Sprache:** Sesam gibt es auf Deutsch und Englisch. Im Dialog *Einstellungen* wählst du *Systemvorgabe* (Deutsch, wenn das System auf Deutsch läuft, sonst Englisch), *Deutsch* oder *English*.
-Die Sprache gilt nach dem nächsten Start von Sesam und wird lokal gespeichert (wird nicht per Git synchronisiert). Das gilt auch für den Befehlszeilenmodus (`sesam --connect`).
-Die Quelltexte sind deutsch; `src/sesam/i18n.py` liefert über `tr("deutscher Text")` die englische Fassung aus `src/sesam/translations_en.py`. Neue Texte trägst du dort ein –
-der Test `tests/test_i18n.py` schlägt fehl, solange ein Text im Katalog fehlt. Eine weitere Sprache braucht eine zweite Katalogdatei und einen Eintrag in `i18n.LANGUAGES`.
+**Sprache:** Sesam gibt es auf Deutsch, Englisch, Spanisch, Französisch, Italienisch und Portugiesisch (Brasilien). Im Dialog *Einstellungen* wählst du *Systemvorgabe* (die Sprache des Systems, sonst Englisch) oder eine der Sprachen.
+Die Sprache wechselt sofort und wird lokal gespeichert (wird nicht per Git synchronisiert). Das gilt auch für den Befehlszeilenmodus (`sesam --connect`).
+Die Quelltexte sind deutsch; `src/sesam/i18n.py` liefert über `tr("deutscher Text")` die Übersetzung aus den Katalogen in `src/sesam/translations/` (eine Datei je Sprache). Neue Texte trägst du in alle Kataloge ein –
+der Test `tests/test_i18n.py` schlägt fehl, solange ein Text im Katalog fehlt. Eine weitere Sprache braucht eine neue Katalogdatei und einen Eintrag in `translations/__init__.py` (`NAMES` und `catalog()`).
 
 Das Erscheinungsbild (Farben, Abstände, Icons) kommt aus `src/sesam/gui/style.py`: ein gemeinsames Stylesheet für Hell und Dunkel, das aus einer
 Farbtabelle (`TOKENS`, aus den Sesam-Schemas in `src/sesam/schemes.py`) erzeugt wird. Farben änderst du dort an einer Stelle; Icons sind einfache Linienzeichnungen im gleichen Modul.
