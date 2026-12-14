@@ -1,6 +1,6 @@
 """Englische Texte. Schlüssel ist der deutsche Originaltext (siehe ``sesam.i18n``)."""
 
-EN: dict[str, str] = {
+CATALOG: dict[str, str] = {
     # Konstanten
     "Lokales Terminal": "Local terminal",
     "Lokal": "Local",

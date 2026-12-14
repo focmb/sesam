@@ -35,7 +35,7 @@ def format_size(size: int) -> str:
             if unit == "B":
                 return f"{int(value)} B"
             text = f"{value:.1f} {unit}"
-            return text.replace(".", ",") if i18n.language() == "de" else text
+            return text.replace(".", ",") if i18n.decimal_comma() else text
         value /= 1024
     return ""
 
@@ -46,7 +46,7 @@ def conn_name(conn: Connection) -> str:
 
 def format_time(timestamp: float) -> str:
     try:
-        return datetime.fromtimestamp(timestamp).strftime("%d.%m.%Y %H:%M" if i18n.language() == "de" else "%Y-%m-%d %H:%M") if timestamp else ""
+        return datetime.fromtimestamp(timestamp).strftime(i18n.date_format()) if timestamp else ""
     except (OverflowError, OSError, ValueError):
         return ""
 
