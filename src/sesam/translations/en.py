@@ -1055,4 +1055,8 @@ CATALOG: dict[str, str] = {
     "WireGuard-Schnittstelle": "WireGuard interface",
     "WireGuard · {name}": "WireGuard · {name}",
     "WireGuard-Clients anzeigen": "Show WireGuard clients",
+    'Dateifenster': 'File window',
+    'Eigene Farbe für das Dateifenster': 'Custom color for the file window',
+    'Aus: Das Dateifenster verwendet den Hintergrund des Schemas.': 'Off: the file window uses the background of the scheme.',
+    'Text auf Hintergrund des Dateifensters': 'Text on file window background',
 }

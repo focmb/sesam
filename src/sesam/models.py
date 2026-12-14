@@ -218,7 +218,8 @@ class ColorScheme:
             name=name or "Farbschema",
             id=ident if isinstance(ident, str) and ident else new_id(),
             base=base,
-            ui={k: ui_in[k].lower() if schemes.is_hex(ui_in.get(k)) else default.ui[k] for k in schemes.UI_KEYS},
+            ui={**{k: ui_in[k].lower() if schemes.is_hex(ui_in.get(k)) else default.ui[k] for k in schemes.UI_KEYS},
+                **{k: ui_in[k].lower() for k in schemes.OPTIONAL_UI_KEYS if schemes.is_hex(ui_in.get(k))}},
             terminal={**{k: term_in[k].lower() if schemes.is_hex(term_in.get(k)) else default.terminal[k] for k in schemes.TERMINAL_KEYS},
                       "ansi": [c.lower() for c in ansi]},
         )

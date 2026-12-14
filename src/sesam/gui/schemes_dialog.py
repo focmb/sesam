@@ -22,7 +22,7 @@ from ..i18n import tr
 from ..models import ColorScheme
 from . import theme
 
-UI_LABELS = {"bg": "Hintergrund", "surface": "Flächen", "text": "Text", "accent": "Akzent", "ok": "Erfolg", "warn": "Warnung", "danger": "Fehler"}
+UI_LABELS = {"files_bg": "Dateifenster", "bg": "Hintergrund", "surface": "Flächen", "text": "Text", "accent": "Akzent", "ok": "Erfolg", "warn": "Warnung", "danger": "Fehler"}
 TERMINAL_LABELS = {"bg": "Hintergrund", "fg": "Vordergrund", "cursor": "Cursor", "selection": "Auswahl"}
 ANSI_NAMES = ("Schwarz", "Rot", "Grün", "Gelb", "Blau", "Magenta", "Cyan", "Weiß")
 PREVIEW_DELAY_MS = 150
@@ -132,6 +132,10 @@ class SchemesDialog(QDialog):
         self.base.setToolTip(tr("Legt fest, ob Titelleiste und native Elemente hell oder dunkel dargestellt werden."))
         self.base.currentIndexChanged.connect(self._base_changed)
         self.ui_fields = {k: ColorField("#000000", self._changed, tr(UI_LABELS[k])) for k in schemes.UI_KEYS}
+        self.files_bg = ColorField("#000000", self._changed, tr(UI_LABELS["files_bg"]))
+        self.files_bg_own = QCheckBox(tr("Eigene Farbe für das Dateifenster"))
+        self.files_bg_own.setToolTip(tr("Aus: Das Dateifenster verwendet den Hintergrund des Schemas."))
+        self.files_bg_own.toggled.connect(self._files_bg_toggled)
         self.term_fields = {k: ColorField("#000000", self._changed, tr(TERMINAL_LABELS[k])) for k in schemes.TERMINAL_KEYS}
         self.ansi_fields = [ColorField("#000000", self._changed, self._ansi_label(i)) for i in range(schemes.ANSI_COUNT)]
 
@@ -141,6 +145,8 @@ class SchemesDialog(QDialog):
         form.addRow(QLabel("<b>" + tr("Oberfläche") + "</b>"))
         for k in schemes.UI_KEYS:
             form.addRow(tr(UI_LABELS[k]), self.ui_fields[k])
+        form.addRow(self.files_bg_own)
+        form.addRow(tr(UI_LABELS["files_bg"]), self.files_bg)
         form.addRow(QLabel("<b>" + tr("Terminal") + "</b>"))
         for k in schemes.TERMINAL_KEYS:
             form.addRow(tr(TERMINAL_LABELS[k]), self.term_fields[k])
@@ -251,12 +257,16 @@ class SchemesDialog(QDialog):
         self.base.setCurrentIndex(self.base.findData(source.base))
         for k, f in self.ui_fields.items():
             f.set_value(source.ui[k])
+        own = schemes.is_hex(source.ui.get("files_bg"))
+        self.files_bg_own.setChecked(own)
+        self.files_bg.set_value(source.ui["files_bg"] if own else source.ui["bg"])
         for k, f in self.term_fields.items():
             f.set_value(source.terminal[k])
         for f, c in zip(self.ansi_fields, source.terminal["ansi"]):
             f.set_value(c)
-        for w in (self.name, self.base, *self.ui_fields.values(), *self.term_fields.values(), *self.ansi_fields):
+        for w in (self.name, self.base, *self.ui_fields.values(), self.files_bg_own, *self.term_fields.values(), *self.ansi_fields):
             w.setEnabled(editable)
+        self.files_bg.setEnabled(editable and own)
         self.btn_delete.setEnabled(editable)
         self._loading = False
         self._update_info()
@@ -267,9 +277,24 @@ class SchemesDialog(QDialog):
         if self._loading or custom is None:
             return
         custom.ui = {k: f.value for k, f in self.ui_fields.items()}
+        if self.files_bg_own.isChecked():
+            custom.ui["files_bg"] = self.files_bg.value
         custom.terminal = {**{k: f.value for k, f in self.term_fields.items()}, "ansi": [f.value for f in self.ansi_fields]}
         self._update_info()
         self._schedule_preview()
+
+    def _files_bg_toggled(self, on: bool) -> None:
+        if self._loading:
+            return
+        custom = self._current_custom()
+        if custom is None:
+            return
+        self.files_bg.setEnabled(on)
+        if on:  # Start mit dem aktuellen Hintergrund; so ändert sich zunächst nichts
+            self._loading = True
+            self.files_bg.set_value(self.ui_fields["bg"].value)
+            self._loading = False
+        self._changed()
 
     def _base_changed(self, *_) -> None:
         custom = self._current_custom()
@@ -291,8 +316,11 @@ class SchemesDialog(QDialog):
     def warnings(self, scheme) -> list[str]:
         out = []
         ui, term = scheme.ui, scheme.terminal
-        for text, bg, label in ((ui["text"], ui["bg"], tr("Text auf Hintergrund")), (ui["text"], ui["surface"], tr("Text auf Flächen")),
-                                (term["fg"], term["bg"], tr("Terminal: Vordergrund auf Hintergrund"))):
+        pairs = [(ui["text"], ui["bg"], tr("Text auf Hintergrund")), (ui["text"], ui["surface"], tr("Text auf Flächen")),
+                 (term["fg"], term["bg"], tr("Terminal: Vordergrund auf Hintergrund"))]
+        if schemes.is_hex(ui.get("files_bg")):
+            pairs.append((ui["text"], ui["files_bg"], tr("Text auf Hintergrund des Dateifensters")))
+        for text, bg, label in pairs:
             ratio = schemes.contrast(text, bg)
             if ratio < MIN_TEXT_CONTRAST:
                 out.append(tr("{label}: Kontrast {ratio} zu 1 ist schwer lesbar (empfohlen: mindestens {min}).",

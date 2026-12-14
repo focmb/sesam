@@ -62,3 +62,24 @@ class SchemeIoTests(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FilesBackgroundTests(unittest.TestCase):
+    def test_files_bg_is_optional_and_falls_back_to_bg(self):
+        self.assertNotIn("files_bg", good()["ui"])
+        self.assertEqual(schemes.tokens(schemes.NORD)["files_bg"], schemes.tokens(schemes.NORD)["bg"])
+
+    def test_files_bg_roundtrips_and_is_used_by_the_tokens(self):
+        cs = ColorScheme.from_scheme(schemes.NORD, "Nord Dateien")
+        cs.ui["files_bg"] = "#123456"
+        back = scheme_io.parse(scheme_io.export_text(cs))
+        self.assertEqual(back.ui["files_bg"], "#123456")
+        self.assertEqual(schemes.tokens(back.to_scheme())["files_bg"], "#123456")
+        self.assertEqual(ColorScheme.from_dict({"name": "x", "base": "dark", "ui": {"files_bg": "#ABCDEF"}}).ui["files_bg"], "#abcdef")
+
+    def test_invalid_files_bg_is_rejected_on_import_and_dropped_on_load(self):
+        d = good()
+        d["ui"]["files_bg"] = "rot"
+        with self.assertRaises(scheme_io.SchemeFileError):
+            scheme_io.parse(json.dumps(d))
+        self.assertNotIn("files_bg", ColorScheme.from_dict({"name": "x", "ui": {"files_bg": "rot"}}).ui)
