@@ -343,6 +343,7 @@ class SftpWindow(QMainWindow):
 
     def __init__(self, cfg: Config, conn: Connection, parent=None, tracker=None, save=None):
         super().__init__(parent)
+        self.setObjectName("sftpWindow")  # eigener Hintergrund aus dem Farbschema (files_bg)
         self.cfg, self.conn = cfg, conn
         self._save = save  # speichert die Konfiguration (Anzeigezustand), optional
         self.tracker = tracker  # TransferTracker des Hauptfensters (Fortschritt in der Statuszeile), optional

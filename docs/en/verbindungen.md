@@ -20,6 +20,7 @@ otherwise you set it manually.
 The choice takes effect immediately and is stored locally (it is not synchronized via Git). With *Use the color scheme in the terminal* the built-in terminal takes the scheme's colors (background, text, cursor, selection and the 16 ANSI colors);
 when off, it keeps Sesam's default colors. The *Light*, *Dark* and *Same as system* entries in the **⋯** menu remain as shortcuts.
 **Custom color schemes:** *Manage …* next to the selection opens the editor. The built-in schemes (read-only) and your own are listed on the left; *New* and *Duplicate* create an editable copy.
+With *Custom color for the file window* the file window (SFTP) gets its own background; unchecked, it uses the scheme's background. The color is stored, exported and synchronized with the scheme.
 On the right you set the name, the base (*Light* or *Dark*, which decides the title bar and native elements), the seven interface colors, the four terminal colors and the 16 ANSI colors, each as a hex value (`#rrggbb`) or through the color dialog.
 Every change is visible in the whole interface immediately; *Cancel* restores the previous state. Below the fields Sesam warns about too little contrast between text and background (also in the terminal);
 success, warning, error and accent are made readable automatically where needed. *Use the scheme after saving* selects the edited scheme right away. If the active custom scheme is deleted, *System default* applies again.

@@ -51,6 +51,7 @@ def stylesheet(t: dict[str, str], base: Path | None = None) -> str:
     t = {**t, **_arrow_files(t, base)}
     qss = """
     QMainWindow, QDialog { background: @bg@; }
+    QMainWindow#sftpWindow { background: @files_bg@; }
     QToolTip { background: @surface@; color: @text@; border: 1px solid @border@; border-radius: 6px; padding: 4px 8px; }
 
     /* Menüleiste und Menüs */

@@ -261,3 +261,22 @@ class IntegrationTests(GuiTestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FilesBackgroundDialogTests(DialogTests):
+    def test_own_file_window_color_is_stored_and_can_be_removed(self):
+        d = self.dialog()
+        custom = d._current_custom()
+        self.assertFalse(d.files_bg_own.isChecked())
+        self.assertFalse(d.files_bg.isEnabled())
+        d.files_bg_own.setChecked(True)
+        self.assertEqual(custom.ui["files_bg"], custom.ui["bg"])  # zunächst keine sichtbare Änderung
+        d.files_bg.edit.setText("#102030")
+        d.files_bg.edit.textEdited.emit("#102030")
+        self.assertEqual(custom.ui["files_bg"], "#102030")
+        d.files_bg_own.setChecked(False)
+        self.assertNotIn("files_bg", custom.ui)
+
+    def test_builtin_scheme_cannot_get_a_file_window_color(self):
+        d = self.dialog(schemes.NORD.id)
+        self.assertFalse(d.files_bg_own.isEnabled())

@@ -15,6 +15,7 @@ from dataclasses import dataclass, field
 HEX_RE = re.compile(r"#[0-9a-fA-F]{6}")
 PREFIX = "scheme:"  # Config.theme = "scheme:<id>" wählt ein Schema; „system“, „light“ und „dark“ bleiben gültig
 UI_KEYS = ("bg", "surface", "text", "accent", "ok", "warn", "danger")
+OPTIONAL_UI_KEYS = ("files_bg",)  # Hintergrund des Dateifensters; fehlt er, gilt „bg“
 TERMINAL_KEYS = ("bg", "fg", "cursor", "selection")
 ANSI_COUNT = 16
 
@@ -92,6 +93,7 @@ def derive(ui: dict, base: str, magenta: str) -> dict[str, str]:
     danger = ensure_contrast(ui["danger"], [surface], 4.5, text)
     return {
         "bg": bg,
+        "files_bg": ui.get("files_bg") if is_hex(ui.get("files_bg")) else bg,
         "surface": surface,
         "surface_alt": surface_alt,
         "border": mix(surface, text, 0.14),

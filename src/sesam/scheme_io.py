@@ -22,7 +22,7 @@ def export_text(scheme: ColorScheme) -> str:
         "version": VERSION,
         "name": scheme.name,
         "base": scheme.base,
-        "ui": {k: scheme.ui[k] for k in schemes.UI_KEYS},
+        "ui": {k: scheme.ui[k] for k in (*schemes.UI_KEYS, *schemes.OPTIONAL_UI_KEYS) if k in scheme.ui},
         "terminal": {**{k: scheme.terminal[k] for k in schemes.TERMINAL_KEYS}, "ansi": list(scheme.terminal["ansi"])},
     }
     return json.dumps(data, indent=2, ensure_ascii=False) + "\n"
@@ -57,6 +57,9 @@ def parse(raw: bytes | str, existing_names=()) -> ColorScheme:
     if data.get("base") not in ("light", "dark"):
         raise SchemeFileError(tr("„base“ muss „light“ oder „dark“ sein"))
     ui = _colors(data.get("ui"), schemes.UI_KEYS, "ui")
+    for k in schemes.OPTIONAL_UI_KEYS:  # optional, aber wenn vorhanden gültig
+        if k in data["ui"]:
+            ui.update(_colors(data["ui"], (k,), "ui"))
     term_in = data.get("terminal")
     terminal = _colors(term_in, schemes.TERMINAL_KEYS, "terminal")
     ansi = term_in.get("ansi")

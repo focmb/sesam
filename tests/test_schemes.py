@@ -263,3 +263,33 @@ class MainWindowTests(GuiTestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class FilesWindowColorTests(GuiTestCase):
+    def tearDown(self):
+        from sesam.gui import theme
+
+        schemes.set_custom([])
+        theme.apply(self.app, "system")
+
+    def test_only_the_file_window_gets_its_own_background(self):
+        from PySide6.QtGui import QColor
+        from PySide6.QtWidgets import QMainWindow
+
+        from sesam.gui import theme
+        from sesam.models import ColorScheme
+
+        cs = ColorScheme.from_scheme(schemes.NORD, "Mit Dateifarbe")
+        cs.ui["files_bg"] = "#ff0000"
+        schemes.set_custom([cs.to_scheme()])
+        theme.apply(self.app, f"scheme:{cs.id}")
+        self.assertNotIn("@", self.app.styleSheet())
+        main, files = QMainWindow(), QMainWindow()
+        files.setObjectName("sftpWindow")
+        for w in (main, files):
+            w.resize(200, 120)
+            w.show()
+            self.addCleanup(w.deleteLater)
+        self.app.processEvents()
+        self.assertEqual(QColor(files.grab().toImage().pixel(100, 60)).name(), "#ff0000")
+        self.assertEqual(QColor(main.grab().toImage().pixel(100, 60)).name(), schemes.NORD.ui["bg"])
